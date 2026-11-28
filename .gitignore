@@ -4,3 +4,7 @@ _cache
 node_modules
 .claude/worktrees/
 .claude/settings.local.json
+
+# Local research notes and reports, not published
+research_notes/
+reports/
