@@ -1,5 +1,7 @@
 # vanillapod
 
+![](./assets/logo.small.svg)
+
 Tools and utilities for HTML augmentation. Vanillapod adds behavior on top of
 the HTML you already have, using plain HTML, CSS and JavaScript modules with no
 build step.
