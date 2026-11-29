@@ -10,8 +10,7 @@ nav: [
 
 <header>
   <a href="/" class="logo">
-    <img src="/assets/logo.svg" alt="vanillapod logo" width="64"
-      height="64">
+    {{ include "../../assets/logo.small.svg" }}
     <span data-name>vanillapod</span>
   </a>
   <nav id="global-nav">
@@ -32,11 +31,15 @@ nav: [
       no nav data was declared within the template hiearchy...
     {{ /if }}
   </nav>
-  <h1>{{ title }}</h1>
-  <p>{{ description }}</p>
 </header>
 
 <main>
+<header>
+  <h1>{{ title }}</h1>
+  {{ if description }}
+  <p>{{ description }}</p>
+  {{ /if }}
+</header>
 {{ content }}
 </main>
 

@@ -1,9 +1,6 @@
 @layer colors, tokens, theme, base, utils, misc;
 
 @layer base {
-  html {
-    font-family: sans-serif;
-  }
   fieldset {
     border: 0;
     padding: 0;
@@ -58,6 +55,11 @@
       margin-block-start: var(--flow, 1lh);
     }
   }
+  @scope (.readable) {
+    :scope > * {
+      max-inline-size: 80ch;
+    }
+  }
 }
 
 @layer misc {
@@ -65,17 +67,20 @@
     padding: 1lh 1rem;
   }
 
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-block-end: 1lh;
-    width: fit-content;
-    & > img {
+  @scope (.logo) {
+    :scope {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-block-end: 1lh;
+      width: fit-content;
+    }
+
+    :scope > img {
       width: 4rem;
       height: 4rem;
     }
-    & > :where([data-name]) {
+    :scope > :where([data-name]) {
       font-family: monospace;
       font-size: 1.25rem;
       font-weight: 600;
