@@ -1,5 +1,6 @@
 ---
 title: Enhance the HTML you already have
+mainClass: readable flow
 description: Vanillapod is a set of small, build-free tools that add behavior on top of your markup, instead of replacing it with a framework.
 ---
 
@@ -7,8 +8,8 @@ description: Vanillapod is a set of small, build-free tools that add behavior on
 <link rel="stylesheet" href="/assets/home.css" media="screen">
 
 <p class="home-actions">
-  <a href="/docs/getting-started/"><strong>Get started</strong></a>
-  <a href="/docs/">Read the docs</a>
+  <a class="home-button" data-variant="primary" href="/docs/getting-started/">Get started</a>
+  <a class="home-button" href="/docs/">Read the docs</a>
 </p>
 
 ## Before and after
@@ -32,8 +33,8 @@ form.dataset.state = "idle";
 form.setAttribute("aria-live", "polite");
 ```
 
-With `enhance()`, you describe the same changes in one place, and the form
-still works if the script never loads:
+With `enhance()`, you describe the same changes in one place, and the form still
+works if the script never loads:
 
 ```js
 import { enhance } from "@vanillapod/dom";
