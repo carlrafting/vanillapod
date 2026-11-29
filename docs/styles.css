@@ -1,6 +1,36 @@
 @layer colors, tokens, theme, base, utils, misc;
 
 @layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    accent-color: var(--color-accent);
+  }
+
+  ::selection {
+    background-color: var(--color-selection);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  code,
+  pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  pre,
+  :not(pre) > code {
+    background-color: var(--color-surface);
+    border-radius: 0.25rem;
+  }
+
+  :not(pre) > code {
+    padding: 0.1em 0.3em;
+  }
+
   fieldset {
     border: 0;
     padding: 0;
@@ -13,9 +43,57 @@
   }
 }
 
+/* Raw palette. Pages use the semantic tokens in the next layer, not these. */
 @layer colors {
   :root {
-    --color-lightgrey-hex: #666;
+    --color-brand-orange: #ff5b31;
+    --color-brand-brown: #522708;
+    --color-brand-cream: #fee288;
+
+    --color-cream-50: #fffcf7;
+    --color-cream-100: #f7efe3;
+    --color-cream-200: #e6dacb;
+    --color-brown-500: #6e5847;
+    --color-brown-900: #2a1708;
+    --color-rust-600: #b5400f;
+
+    --color-night-950: #17110c;
+    --color-night-900: #231a13;
+    --color-night-700: #3e3127;
+    --color-sand-300: #bba896;
+    --color-sand-50: #f4ebe0;
+    --color-apricot-400: #ff9a52;
+  }
+}
+
+/* Semantic color tokens. light-dark() picks a value from the color-scheme
+   the [data-theme] rules below set, so one set of tokens covers both themes. */
+@layer tokens {
+  :root {
+    --color-bg: light-dark(var(--color-cream-50), var(--color-night-950));
+    --color-surface: light-dark(var(--color-cream-100), var(--color-night-900));
+    --color-border: light-dark(var(--color-cream-200), var(--color-night-700));
+    --color-text: light-dark(var(--color-brown-900), var(--color-sand-50));
+    --color-muted: light-dark(var(--color-brown-500), var(--color-sand-300));
+    --color-accent: light-dark(var(--color-rust-600), var(--color-apricot-400));
+    --color-focus: var(--color-accent);
+    --color-selection: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    --color-danger: light-dark(#b00020, #ff8a8a);
+    --color-danger-surface: light-dark(#fff0f0, #3a1416);
+    --color-warning-surface: light-dark(#fffbe6, #33290f);
+
+    /* Kept for older rules that still read it. */
+    --color-lightgrey-hex: var(--color-muted);
+
+    /* Syntax highlighting (Prism tokens). */
+    --code-comment: light-dark(#6b6359, #a39788);
+    --code-punctuation: var(--color-muted);
+    --code-property: light-dark(#9d174d, #f9a8d4);
+    --code-string: light-dark(#3f6b0a, #a3d977);
+    --code-operator: light-dark(#8a5a1c, #e8b878);
+    --code-keyword: light-dark(#1d5fa0, #7dbbf5);
+    --code-function: var(--color-accent);
+    --code-variable: light-dark(#a35200, #ffc46b);
   }
 }
 
@@ -42,7 +120,7 @@
       color-scheme: light;
     }
   }
-  @scope ([data-theme="dark"]) {
+  @scope ([data-theme="dark"], .theme-dark) {
     :scope {
       color-scheme: dark;
     }
@@ -63,6 +141,86 @@
 }
 
 @layer misc {
+  @scope (.site-header) {
+    :scope {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.5rem;
+      padding-block-end: 1lh;
+      border-block-end: 1px solid var(--color-border);
+    }
+    :scope > .logo {
+      margin-block-end: 0;
+    }
+    #global-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+    }
+    #global-nav a:hover {
+      color: var(--color-accent);
+    }
+    #global-nav [aria-current="page"],
+    #global-nav strong {
+      color: var(--color-accent);
+    }
+  }
+
+  /* Segmented Auto / Light / Dark control. Hidden until the element is
+     defined, since the radios do nothing without its script. */
+  @scope (.site-theme) {
+    :scope {
+      margin-inline-start: auto;
+    }
+    :scope:not(:defined) {
+      visibility: hidden;
+    }
+    legend {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    menu {
+      display: flex;
+      list-style: none;
+      padding: 2px;
+      border: 1px solid var(--color-border);
+      border-radius: 999px;
+      background-color: var(--color-surface);
+    }
+    li {
+      position: relative;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    label {
+      display: block;
+      padding: 0.125rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      color: var(--color-muted);
+      cursor: pointer;
+    }
+    input:checked + label {
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      box-shadow: 0 0 0 1px var(--color-border);
+    }
+    input:focus-visible + label {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 1px;
+    }
+  }
+
   pre {
     padding: 1lh 1rem;
   }
@@ -87,4 +245,45 @@
       font-style: italic;
     }
   }
+}
+
+/* Prism's light theme (/playground/vendor/prism.min.css) is unlayered, so
+   these overrides are too, with :root added to outrank its selectors. */
+:root :is(code, pre)[class*="language-"] {
+  color: var(--color-text);
+  text-shadow: none;
+}
+:root pre[class*="language-"],
+:root :not(pre) > code[class*="language-"] {
+  background: var(--color-surface);
+}
+:root :is(code, pre)[class*="language-"] ::selection,
+:root :is(code, pre)[class*="language-"]::selection {
+  background: var(--color-selection);
+}
+:root .token:is(.comment, .prolog, .doctype, .cdata) {
+  color: var(--code-comment);
+}
+:root .token.punctuation {
+  color: var(--code-punctuation);
+}
+:root .token:is(.property, .tag, .boolean, .number, .constant, .symbol, .deleted) {
+  color: var(--code-property);
+}
+:root .token:is(.selector, .attr-name, .string, .char, .builtin, .inserted) {
+  color: var(--code-string);
+}
+:root .token:is(.operator, .entity, .url),
+:root :is(.language-css, .style) .token.string {
+  color: var(--code-operator);
+  background: none;
+}
+:root .token:is(.atrule, .attr-value, .keyword) {
+  color: var(--code-keyword);
+}
+:root .token:is(.function, .class-name) {
+  color: var(--code-function);
+}
+:root .token:is(.regex, .important, .variable) {
+  color: var(--code-variable);
 }
