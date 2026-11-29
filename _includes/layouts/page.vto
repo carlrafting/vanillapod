@@ -54,7 +54,7 @@ nav: [
   </theme-toggle>
 </header>
 
-<main>
+<main{{ if mainClass }} class="{{ mainClass }}"{{ /if }}>
 <header>
   <h1>{{ title }}</h1>
   {{ if description }}

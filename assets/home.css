@@ -1,12 +1,48 @@
 /* Home page: links, call-to-action row and the package cards. */
-main a {
+main a:not(.home-button) {
   text-decoration: underline;
 }
 
 .home-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  gap: 0.75rem;
+}
+
+/* Links styled as buttons. The secondary style is the default; the primary
+   one fills with the accent color. Both pick their colors from the site's
+   light-dark() tokens, so they follow the theme. */
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1.25rem;
+  border: 2px solid var(--color-text);
+  border-radius: 0.5rem;
+  font-weight: 600;
+  color: var(--color-text);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.home-button:hover {
+  background-color: var(--color-surface);
+}
+
+.home-button[data-variant="primary"] {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.home-button[data-variant="primary"]:hover {
+  background-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
+  border-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-button {
+    transition: none;
+  }
 }
 
 .home-cards {
@@ -21,4 +57,10 @@ main a {
   block-size: 100%;
   box-sizing: border-box;
   align-content: start;
+}
+
+/* The page uses .readable to keep prose to a comfortable line length; the
+   cards may use the full width. */
+.readable > .home-cards {
+  max-inline-size: none;
 }
