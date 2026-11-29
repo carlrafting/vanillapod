@@ -184,3 +184,14 @@
 .component-pager a:focus-visible {
   text-decoration: underline;
 }
+
+/* Install snippets: a small label above each code block. */
+.component-install > * + * {
+  margin-block-start: 0.25rem;
+}
+
+.component-install-label {
+  color: var(--component-muted);
+  font-size: 0.85em;
+  font-weight: 600;
+}

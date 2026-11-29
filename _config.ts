@@ -6,6 +6,7 @@ import "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-yaml.js";
 import { escape } from "@std/html";
 import {
   componentCustomProperties,
+  componentInstall,
   componentSources,
 } from "./_lib/components.ts";
 
@@ -26,6 +27,10 @@ site.filter(
 site.filter(
   "componentProperties",
   (url: string) => componentCustomProperties(site.src(url)),
+);
+site.filter(
+  "componentInstall",
+  (url: string, options) => componentInstall(site.src(url), options),
 );
 site.ignore("./.claude/", "./README.md", "./components/README.md", "./tests");
 

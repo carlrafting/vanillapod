@@ -1,0 +1,5 @@
+# Where the install snippets on component pages load files from.
+# DRAFT: `dev` is a moving branch. Replace it with a release tag (for example
+# `components@0.1.0`) once one exists, so snippets stay pinned.
+componentsUrl: https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@dev/components
+domUrl: https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@dev/dom/main.js

@@ -112,3 +112,58 @@ export function componentCustomProperties(dir: string): CustomProperty[] {
     .join("\n");
   return customProperties(css);
 }
+
+export interface InstallSnippet {
+  /** Shown above the code, for example "HTML". */
+  label: string;
+  language: string;
+  code: string;
+}
+
+export interface InstallOptions {
+  /** URL of the folder that holds the component folders, without a trailing slash. */
+  componentsUrl: string;
+  /** URL of `@vanillapod/dom`'s `main.js`, for components that import it. */
+  domUrl: string;
+}
+
+/**
+ * Snippets that load the component in `dir` from `componentsUrl`: a
+ * `<link>` for its stylesheet and, when it has a module, an import of what
+ * the module exports, plus an import map when it imports `@vanillapod/dom`.
+ */
+export function componentInstall(
+  dir: string,
+  options: InstallOptions,
+): InstallSnippet[] {
+  const name = dir.replace(/\/+$/, "").split("/").pop()!;
+  const base = `${options.componentsUrl}/${name}`;
+  const files = componentSources(dir);
+  const snippets: InstallSnippet[] = [];
+
+  if (files.some((file) => file.name === "styles.css")) {
+    snippets.push({
+      label: "Styles",
+      language: "html",
+      code: `<link rel="stylesheet" href="${base}/styles.css">\n`,
+    });
+  }
+
+  const script = files.find((file) => file.name === `${name}.js`);
+  if (script) {
+    const exported = [
+      ...script.code.matchAll(/^export\s+(?:function|class)\s+(\w+)/gm),
+    ].map((match) => match[1]);
+    const imports = exported.length > 0 ? `{ ${exported.join(", ")} }` : "*";
+    const map = script.code.includes("@vanillapod/dom")
+      ? `<script type="importmap">\n  { "imports": { "@vanillapod/dom": "${options.domUrl}" } }\n</script>\n`
+      : "";
+    snippets.push({
+      label: "Module",
+      language: "html",
+      code: `${map}<script type="module">\n  import ${imports} from "${base}/${name}.js";\n</script>\n`,
+    });
+  }
+
+  return snippets;
+}
