@@ -1,5 +1,9 @@
-import { assertEquals } from "@std/assert";
-import { componentSources, customProperties } from "../../_lib/components.ts";
+import { assert, assertEquals } from "@std/assert";
+import {
+  componentInstall,
+  componentSources,
+  customProperties,
+} from "../../_lib/components.ts";
 
 Deno.test("customProperties reads declarations and var() fallbacks in order", () => {
   const css = `
@@ -44,4 +48,29 @@ Deno.test("componentSources leaves out internal files starting with _", () => {
     .pathname;
   const names = componentSources(dir).map(({ name }) => name);
   assertEquals(names.includes("_example.md"), false);
+});
+
+Deno.test("componentInstall builds snippets from a component's files", () => {
+  const options = {
+    componentsUrl: "https://cdn.example/components",
+    domUrl: "https://cdn.example/dom/main.js",
+  };
+  const label = (dir: string) =>
+    componentInstall(dir, options).map((snippet) => snippet.label);
+
+  assertEquals(label("components/card"), ["Styles"]);
+  assertEquals(label("components/tabs"), ["Styles", "Module"]);
+
+  const [styles, module] = componentInstall("components/tabs", options);
+  assertEquals(
+    styles.code,
+    '<link rel="stylesheet" href="https://cdn.example/components/tabs/styles.css">\n',
+  );
+  assert(module.code.includes('"@vanillapod/dom": "https://cdn.example/dom/main.js"'));
+  assert(module.code.includes(
+    'import { initTabs } from "https://cdn.example/components/tabs/tabs.js";',
+  ));
+
+  const [, dialog] = componentInstall("components/dialog", options);
+  assert(!dialog.code.includes("importmap"), "dialog has no imports");
 });

@@ -6,8 +6,32 @@ order: 5
 
 Each [component](/components/) is a folder of plain files: the markup to write,
 a `styles.css` file and, when the component needs behavior, a small ES module
-named after the folder. Every component page has a demo, usage notes, the
-custom properties you can set and the full source.
+named after the folder. Every component page has a demo, an install snippet,
+usage notes, the custom properties you can set and the full source.
+
+## Getting the files
+
+There is no build step, so any way of getting the files onto your page works.
+Pick one:
+
+- **Load them from a CDN (recommended).** jsDelivr serves the repository's files directly.
+  Pin the URL to a tag or commit so a later change can't break your page:
+
+  ```html
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@<tag-or-commit>/components/tabs/styles.css">
+  ```
+
+  The Install section on each component page has the exact snippet.
+- **Copy the folder.** Copy `components/<name>/` from the
+  [repository](https://github.com/carlrafting/vanillapod/tree/dev/components)
+  into your project, leaving out `index.vto`, which is only the demo page. You
+  own the copy and can change it freely; you also update it by hand.
+- **Install the package.** `@vanillapod/components` will be published on
+  [JSR](https://jsr.io/). It is not published yet, so use one of the options
+  above for now.
+
+The examples below use paths relative to your own site, as if you copied the
+folder to `/components/`. Swap in the CDN URL if you load from there.
 
 ## 1. Add the styles
 

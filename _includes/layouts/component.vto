@@ -12,6 +12,7 @@ layout: ./page.vto
 {{ set next = components[position + 1] }}
 {{ set sources = url |> componentSources }}
 {{ set properties = url |> componentProperties }}
+{{ set snippets = url |> componentInstall(install) }}
 
 <link rel="stylesheet" href="/playground/vendor/prism.min.css" media="screen">
 <link rel="stylesheet" href="/assets/components.css" media="screen">
@@ -33,6 +34,24 @@ layout: ./page.vto
       {{ content }}
     </div>
   </section>
+
+  {{ if snippets.length > 0 }}
+    <section class="flow" aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <p>
+        Add these to your page to load {{ title }} from jsDelivr, or copy the
+        files from the Source section below into your project and change the
+        paths. <a href="/docs/using-components/">Using components</a> explains
+        the options.
+      </p>
+      {{ for snippet of snippets }}
+        <div class="component-install">
+          <p class="component-install-label">{{ snippet.label }}</p>
+          <pre><code class="language-{{ snippet.language }}">{{ snippet.code |> escape }}</code></pre>
+        </div>
+      {{ /for }}
+    </section>
+  {{ /if }}
 
   {{ if usage }}
     <section class="flow" aria-labelledby="usage">
