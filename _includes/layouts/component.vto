@@ -36,7 +36,7 @@ layout: ./page.vto
   </section>
 
   {{ if snippets.length > 0 }}
-    <section class="flow" aria-labelledby="install">
+    <section class="flow readable" aria-labelledby="install">
       <h2 id="install">Install</h2>
       <p>
         Add these to your page to load {{ title }} from jsDelivr, or copy the
@@ -54,14 +54,14 @@ layout: ./page.vto
   {{ /if }}
 
   {{ if usage }}
-    <section class="flow" aria-labelledby="usage">
+    <section class="flow readable" aria-labelledby="usage">
       <h2 id="usage">Usage</h2>
       {{ usage |> md }}
     </section>
   {{ /if }}
 
   {{ if accessibility }}
-    <section class="flow" aria-labelledby="accessibility">
+    <section class="flow readable" aria-labelledby="accessibility">
       <h2 id="accessibility">Accessibility</h2>
       {{ accessibility |> md }}
     </section>
