@@ -51,8 +51,8 @@
 }
 
 .component-filter a[aria-current="page"] {
-  background: canvastext;
-  color: canvas;
+  background: var(--color-text, canvastext);
+  color: var(--color-bg, canvas);
 }
 
 .component-count {

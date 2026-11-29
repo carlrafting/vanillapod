@@ -8,7 +8,7 @@ nav: [
 ]
 ---
 
-<header>
+<header class="site-header">
   <a href="/" class="logo">
     {{ include "../../assets/logo.small.svg" }}
     <span data-name>vanillapod</span>
@@ -31,6 +31,27 @@ nav: [
       no nav data was declared within the template hiearchy...
     {{ /if }}
   </nav>
+  {{# The site's own <theme-toggle> (see /components/theme-toggle/). Its ids
+      differ from the demo on that page, so both can sit on it at once. #}}
+  <theme-toggle class="site-theme" target=":root" store="localStorage" autodetect enable>
+    <fieldset>
+      <legend>Theme</legend>
+      <menu>
+        <li>
+          <input id="site-theme-auto" type="radio" name="site-theme" value="auto" checked disabled>
+          <label for="site-theme-auto">Auto</label>
+        </li>
+        <li>
+          <input id="site-theme-light" type="radio" name="site-theme" value="light" disabled>
+          <label for="site-theme-light">Light</label>
+        </li>
+        <li>
+          <input id="site-theme-dark" type="radio" name="site-theme" value="dark" disabled>
+          <label for="site-theme-dark">Dark</label>
+        </li>
+      </menu>
+    </fieldset>
+  </theme-toggle>
 </header>
 
 <main>
@@ -46,3 +67,11 @@ nav: [
 <footer>
   <p>Copyright &copy; 2026 vanillapod. All rigths reserved.</p>
 </footer>
+
+<script type="module">
+  import { ThemeToggle } from "/components/theme-toggle/theme-toggle.js";
+
+  if (!customElements.get(ThemeToggle.tagName)) {
+    customElements.define(ThemeToggle.tagName, ThemeToggle);
+  }
+</script>

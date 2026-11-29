@@ -2,7 +2,21 @@
 <html lang="en" data-theme="auto" data-page-url="{{ url }}">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
+  {{ set metaDescription = description || site.description }}
+  {{ if metaDescription }}
+  <meta name="description" content="{{ metaDescription |> escape }}">
+  {{ /if }}
+  <script>
+    // Apply the saved theme before first paint, so a dark choice never
+    // flashes light. <theme-toggle> keeps it in sync once it loads.
+    try {
+      const theme = localStorage.getItem("theme");
+      if (["auto", "light", "dark"].includes(theme)) {
+        document.documentElement.dataset.theme = theme;
+      }
+    } catch {}
+  </script>
   <title>
 {{ if title }}
 {{ title ?? null }} |
