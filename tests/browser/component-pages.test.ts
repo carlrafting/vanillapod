@@ -53,11 +53,20 @@ Deno.test("Component pages in Chromium", async (t) => {
           .allInnerTexts();
         assertEquals(headings, [
           "Demo",
+          "Install",
           "Usage",
           "Accessibility",
           "Custom properties",
           "Source",
         ]);
+
+        // Install snippets load the stylesheet and the module's export.
+        const install = await page.locator(".component-install pre")
+          .allInnerTexts();
+        assertEquals(install.length, 2);
+        assertStringIncludes(install[0], "/components/tabs/styles.css");
+        assertStringIncludes(install[1], '"@vanillapod/dom"');
+        assertStringIncludes(install[1], "import { initTabs }");
 
         // The demo still works inside the layout.
         await page.getByRole("tab", { name: "Two" }).click();
@@ -120,7 +129,13 @@ Deno.test("Component pages in Chromium", async (t) => {
         await page.goto(`${baseURL}/components/visually-hidden/`);
         const headings = await page.locator(".component-page section > h2")
           .allInnerTexts();
-        assertEquals(headings, ["Demo", "Usage", "Accessibility", "Source"]);
+        assertEquals(headings, [
+          "Demo",
+          "Install",
+          "Usage",
+          "Accessibility",
+          "Source",
+        ]);
         assertEquals(
           await page.locator(".component-source summary").allInnerTexts(),
           ["index.html", "styles.css"],

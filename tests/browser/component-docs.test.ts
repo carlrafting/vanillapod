@@ -55,13 +55,15 @@ Deno.test("componentInstall builds snippets from a component's files", () => {
     componentsUrl: "https://cdn.example/components",
     domUrl: "https://cdn.example/dom/main.js",
   };
-  const label = (dir: string) =>
-    componentInstall(dir, options).map((snippet) => snippet.label);
+  const dir = (name: string) =>
+    new URL(`../../components/${name}`, import.meta.url).pathname;
+  const label = (name: string) =>
+    componentInstall(dir(name), options).map((snippet) => snippet.label);
 
-  assertEquals(label("components/card"), ["Styles"]);
-  assertEquals(label("components/tabs"), ["Styles", "Module"]);
+  assertEquals(label("card"), ["Styles"]);
+  assertEquals(label("tabs"), ["Styles", "Module"]);
 
-  const [styles, module] = componentInstall("components/tabs", options);
+  const [styles, module] = componentInstall(dir("tabs"), options);
   assertEquals(
     styles.code,
     '<link rel="stylesheet" href="https://cdn.example/components/tabs/styles.css">\n',
@@ -71,6 +73,6 @@ Deno.test("componentInstall builds snippets from a component's files", () => {
     'import { initTabs } from "https://cdn.example/components/tabs/tabs.js";',
   ));
 
-  const [, dialog] = componentInstall("components/dialog", options);
+  const [, dialog] = componentInstall(dir("dialog"), options);
   assert(!dialog.code.includes("importmap"), "dialog has no imports");
 });
