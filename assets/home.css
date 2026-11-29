@@ -1,0 +1,24 @@
+/* Home page: links, call-to-action row and the package cards. */
+main a {
+  text-decoration: underline;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+
+.home-cards .card {
+  block-size: 100%;
+  box-sizing: border-box;
+  align-content: start;
+}
