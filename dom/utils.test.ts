@@ -54,6 +54,34 @@ Deno.test("debounce collapses rapid calls into one", async () => {
   assertEquals(last, 3);
 });
 
+Deno.test("debounce keeps the caller's this", async () => {
+  const target = {
+    seen: null as unknown,
+    handle: debounce(function (this: unknown) {
+      (target as { seen: unknown }).seen = this;
+    }, 10),
+  };
+  target.handle();
+  await new Promise((r) => setTimeout(r, 30));
+  assertEquals(target.seen, target);
+});
+
+Deno.test("debounce with asap keeps the caller's this", async () => {
+  const target = {
+    seen: null as unknown,
+    handle: debounce(
+      function (this: unknown) {
+        (target as { seen: unknown }).seen = this;
+      },
+      10,
+      true,
+    ),
+  };
+  target.handle();
+  assertEquals(target.seen, target);
+  await new Promise((r) => setTimeout(r, 30));
+});
+
 Deno.test("throttle runs the first call right away", () => {
   const calls: number[] = [];
   const fn = throttle((n: number) => calls.push(n), 50);

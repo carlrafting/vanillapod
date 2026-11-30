@@ -32,10 +32,11 @@ export function debounce(fn, treshold = 100, asap = false) {
    */
   let timeout;
 
+  /** @this {any} */
   return function debounced(/** @type {any[]} */ ...args) {
     const delayed = () => {
       if (!asap) {
-        fn.apply(debounced, args);
+        fn.apply(this, args);
       }
       timeout = null;
     };
@@ -43,7 +44,7 @@ export function debounce(fn, treshold = 100, asap = false) {
     if (timeout) {
       clearTimeout(timeout);
     } else if (asap) {
-      fn.apply(debounced, args);
+      fn.apply(this, args);
     }
 
     timeout = delay(delayed, treshold);
