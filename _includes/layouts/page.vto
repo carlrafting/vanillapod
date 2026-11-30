@@ -55,12 +55,15 @@ nav: [
 </header>
 
 <main{{ if mainClass }} class="{{ mainClass }}"{{ /if }}>
+{{# Pages that draw their own title, like the home page hero, set hideTitle. #}}
+{{ if !hideTitle }}
 <header class="readable">
   <h1>{{ title }}</h1>
   {{ if description }}
   <p>{{ description }}</p>
   {{ /if }}
 </header>
+{{ /if }}
 {{ content }}
 </main>
 
