@@ -1,0 +1,168 @@
+---
+title: Enhance the HTML you already have
+description: Vanillapod is a set of small, build-free tools that add behavior on top of your markup, instead of replacing it with a framework.
+mainClass: home
+hideTitle: true
+---
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@800;900&display=swap">
+<link rel="stylesheet" href="/components/copy-button/styles.css" media="screen">
+<link rel="stylesheet" href="/assets/home.css" media="screen">
+
+<section class="home-hero home-band" aria-labelledby="home-title">
+  <div class="home-wrap home-hero-grid">
+    <div class="home-hero-copy">
+      <h1 id="home-title">{{ title }}</h1>
+      <p class="home-lede">Small, build-free tools that add behavior on top of your markup, instead of replacing it with a framework.</p>
+      <p class="home-actions">
+        <a class="home-button" data-variant="primary" href="/docs/getting-started/">Get started</a>
+        <a class="home-button" href="/docs/">Read the docs</a>
+      </p>
+      <div class="home-install">
+        <code id="home-install-code">import { enhance } from "@vanillapod/dom";</code>
+        <button type="button" class="copy-button" data-copy-target="home-install-code" aria-label="Copy import line" hidden>Copy</button>
+        <span class="copy-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    {{# Decorative: the logo on a warm sun, with vanilla pods and an orchid. #}}
+    <svg class="home-scene" viewBox="0 0 540 480" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="home-pod" x1="0" x2="1">
+          <stop offset="0" stop-color="#3d1c06"/>
+          <stop offset=".5" stop-color="#6b3a12"/>
+          <stop offset="1" stop-color="#3d1c06"/>
+        </linearGradient>
+        <radialGradient id="home-sun" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fee288"/>
+          <stop offset=".7" stop-color="#ffcf75"/>
+          <stop offset="1" stop-color="#ffb661"/>
+        </radialGradient>
+        <path id="home-petal" d="M0 0 C 18 -10 30 -46 0 -64 C -30 -46 -18 -10 0 0Z"/>
+      </defs>
+      <circle cx="270" cy="240" r="200" fill="url(#home-sun)"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M70 380 C 150 300 300 180 470 95" stroke="url(#home-pod)" stroke-width="18"/>
+        <path d="M70 380 C 150 300 300 180 470 95" stroke="#8a5222" stroke-width="2" opacity=".7" transform="translate(-3 -4)"/>
+        <path d="M110 420 C 200 330 340 230 500 170" stroke="url(#home-pod)" stroke-width="15"/>
+        <path d="M110 420 C 200 330 340 230 500 170" stroke="#8a5222" stroke-width="2" opacity=".7" transform="translate(-2 -3)"/>
+        <path d="M470 95 l14 -10 M500 170 l14 -6" stroke="#3d1c06" stroke-width="5"/>
+      </g>
+      <g class="home-float">
+        <image href="/assets/logo.small.svg" x="170" y="140" width="200" height="200" transform="rotate(-6 270 240)"/>
+      </g>
+      <g transform="translate(120 130) scale(1.15)">
+        <g fill="#fff8e6" stroke="#e9c98f" stroke-width="2">
+          <use href="#home-petal"/>
+          <use href="#home-petal" transform="rotate(72)"/>
+          <use href="#home-petal" transform="rotate(144)"/>
+          <use href="#home-petal" transform="rotate(216)"/>
+          <use href="#home-petal" transform="rotate(288)"/>
+        </g>
+        <path d="M-14 4 C -12 26 12 26 14 4 C 8 14 -8 14 -14 4Z" fill="#fee288" stroke="#e0a43a" stroke-width="2"/>
+        <circle r="7" fill="#ff8f44"/>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="home-band home-compare" aria-labelledby="home-compare-title">
+  <div class="home-wrap">
+    <div class="home-intro">
+      <h2 id="home-compare-title">Start with HTML that works</h2>
+      <p>A form that posts to the server works without any script. Vanillapod adds behavior on top, and the form keeps working if the script never loads.</p>
+    </div>
+    <div class="home-panes">
+      <figure class="home-pane">
+        <figcaption>Your HTML</figcaption>
+        <pre><code class="language-html">&lt;form id="signup" action="/subscribe"
+      method="post"&gt;
+  &lt;input name="email" type="email" required&gt;
+  &lt;button&gt;Subscribe&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+        <p>Works on its own and posts to the server.</p>
+      </figure>
+      <figure class="home-pane" data-variant="after">
+        <figcaption>Plus vanillapod</figcaption>
+        <pre><code class="language-js">import { enhance } from "@vanillapod/dom";
+
+enhance(document.querySelector("#signup"), {
+  onsubmit: subscribe,
+  dataset: { state: "idle" },
+  "aria-live": "polite",
+});</code></pre>
+        <p>One call describes every listener, attribute and data value.</p>
+      </figure>
+    </div>
+    <p><a class="home-more" href="/docs/enhancing-markup/">More about enhancing markup →</a></p>
+  </div>
+</section>
+
+<section class="home-band home-packages" aria-labelledby="home-packages-title">
+  <div class="home-wrap">
+    <div class="home-intro">
+      <h2 id="home-packages-title">What's in the box</h2>
+      <p>Three small packages. Use one, or all of them together.</p>
+    </div>
+    <ul class="home-cards" role="list">
+      <li>
+        <a class="home-card" href="/docs/elements/">
+          <span class="home-icon" aria-hidden="true">&lt;/&gt;</span>
+          <h3>@vanillapod/dom</h3>
+          <p>Helpers to create elements, like <code>div()</code> and <code>h("section.card")</code>, and to <code>enhance()</code> the ones already in the page.</p>
+          <span class="home-card-link">Elements guide →</span>
+        </a>
+      </li>
+      <li>
+        <a class="home-card" href="/docs/state/">
+          <span class="home-icon" aria-hidden="true">( )</span>
+          <h3>@vanillapod/state</h3>
+          <p>Granular reactive state with <code>signal</code>, <code>derived</code>, <code>store</code> and <code>effect</code>. No DOM dependency, so it also runs in workers, Deno and Node.</p>
+          <span class="home-card-link">State guide →</span>
+        </a>
+      </li>
+      <li>
+        <a class="home-card" href="/components/">
+          <span class="home-icon" aria-hidden="true">[ ]</span>
+          <h3>Components</h3>
+          <p>Accessible building blocks such as tabs, dialogs, toasts and tooltips. Plain markup and CSS, plus a small module only when they need behavior.</p>
+          <span class="home-card-link">Browse components →</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="home-band home-examples" aria-labelledby="home-examples-title">
+  <div class="home-wrap home-examples-grid">
+    <div>
+      <h2 id="home-examples-title">See it working</h2>
+      <p>Open a small app built with vanillapod, or write your own in the browser.</p>
+    </div>
+    <ul class="home-example-links" role="list">
+      <li>
+        <a href="/examples/tasks/">
+          <span><strong>Task list example</strong> <span>@vanillapod/dom and @vanillapod/state together</span></span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li>
+        <a href="/playground/">
+          <span><strong>Playground</strong> <span>Write vanillapod code and see it run</span></span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<script type="module">
+  import { initCopyButtons } from "/components/copy-button/copy-button.js";
+
+  // The copy button only works with this script, so it stays hidden without it.
+  for (const button of document.querySelectorAll(".home-install [hidden]")) {
+    button.hidden = false;
+  }
+  initCopyButtons(document.querySelector(".home-install"));
+</script>
