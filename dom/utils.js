@@ -51,6 +51,52 @@ export function debounce(fn, treshold = 100, asap = false) {
 }
 
 /**
+ * throttle
+ *
+ * Run a function at most once every `interval` milliseconds. The first call
+ * runs right away. Calls made while waiting are collapsed into one trailing
+ * call with the latest arguments, so the last call is never lost.
+ *
+ * Unlike `debounce`, which waits for calls to stop, `throttle` keeps running
+ * at a steady rate while calls continue (scroll, resize, pointermove).
+ *
+ * @template {(...args: any[]) => void} F
+ * @param {F} fn - function to throttle
+ * @param {number} interval - minimum time between calls, in milliseconds
+ * @returns {(this: ThisParameterType<F>, ...args: Parameters<F>) => void}
+ */
+export function throttle(fn, interval = 100) {
+  let last = -Infinity;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timeout;
+  /** @type {any[] | undefined} */
+  let pendingArgs;
+  /** @type {any} */
+  let pendingThis;
+
+  const run = () => {
+    timeout = undefined;
+    last = Date.now();
+    const args = /** @type {any[]} */ (pendingArgs);
+    const self = pendingThis;
+    pendingArgs = pendingThis = undefined;
+    fn.apply(self, args);
+  };
+
+  return function throttled(/** @type {any[]} */ ...args) {
+    pendingArgs = args;
+    pendingThis = this;
+    const wait = interval - (Date.now() - last);
+    if (wait <= 0) {
+      clearTimeout(timeout);
+      run();
+    } else if (timeout === undefined) {
+      timeout = setTimeout(run, wait);
+    }
+  };
+}
+
+/**
  * debounceRAF
  *
  * @param {function} fn - function to debounce
