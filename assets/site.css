@@ -152,7 +152,9 @@
     padding: 0;
     border: 0;
   }
-  a {
+  /* :scope matches the specificity of the docs' a:not([class]) underline,
+     and the nearer scope then wins. */
+  :scope a {
     display: block;
     padding: 0.6rlh 1.25rem;
     border: var(--site-frame);
