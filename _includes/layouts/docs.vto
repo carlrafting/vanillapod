@@ -43,3 +43,13 @@ layout: ./page.vto
     {{ /if }}
   </article>
 </div>
+
+<script type="module">
+  import { initCopyButtons } from "/components/copy-button/copy-button.js";
+
+  // Code panes (see _lib/code-panes.ts) hide their copy buttons until now.
+  for (const button of document.querySelectorAll(".code-pane .copy-button")) {
+    button.hidden = false;
+  }
+  initCopyButtons(document, ".code-pane .copy-button");
+</script>

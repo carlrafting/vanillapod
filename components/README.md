@@ -8,6 +8,7 @@ build step and no framework.
 components/
   tabs/
     index.vto    demo page for the docs site, not part of the package
+    preview.svg  drawing on the component's card in the list, not part of the package
     styles.css   styles, always named styles.css
     tabs.js      behavior, only when the component needs any, named after the folder
 ```
@@ -70,6 +71,11 @@ from `toast/toast.js`.
 - Modules do not touch globals and do not run on import.
 - Every component has a demo page, `index.vto`, whose `<script type="module">`
   is the reference for how to use it.
+- Every component has a `preview.svg`: a small drawing in a 160 by 96 viewBox,
+  with `aria-hidden="true"`. It is inlined on the components list, and colored
+  by classes (`paper`, `ink`, `soft`, `tan`, `butter`, `line`, `stroke`, ...)
+  that `assets/components.css` maps to the site's colors, so it follows the
+  light and dark themes.
 
 ## Dependencies
 

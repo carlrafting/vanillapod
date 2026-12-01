@@ -56,12 +56,37 @@ nav: [
 
 <main{{ if mainClass }} class="{{ mainClass }}"{{ /if }}>
 {{# Pages that draw their own title, like the home page hero, set hideTitle. #}}
+{{# The title band: a section tile, a short kicker and the page title. #}}
 {{ if !hideTitle }}
-<header class="readable">
-  <h1>{{ title }}</h1>
-  {{ if description }}
-  <p>{{ description }}</p>
-  {{ /if }}
+{{ set section = url.split("/")[1] }}
+{{ set tiles = { docs: "{ }", components: "[ ]", playground: "▶" } }}
+{{ set kicker = "" }}
+{{ if section === "docs" }}
+  {{ set guide = search.pages("type=doc", "order=asc") }}
+  {{ set step = guide.findIndex((page) => page.url === url) + 1 }}
+  {{ if step > 0 }}{{ set kicker = `Guide · step ${step} of ${guide.length}` }}{{ /if }}
+{{ else if type === "component" }}
+  {{ set kicker = (tags ?? []).includes("javascript") ? "Component · CSS + JS" : "Component · CSS only" }}
+{{ else if section === "components" }}
+  {{ set kicker = `${search.pages("type=component").length} building blocks` }}
+{{ else if section === "playground" }}
+  {{ set kicker = "Runs in your browser" }}
+{{ /if }}
+<header class="page-band">
+  <div class="page-band-inner">
+    {{ if tiles[section] }}
+    <span class="page-band-tile" aria-hidden="true">{{ tiles[section] }}</span>
+    {{ /if }}
+    <div class="page-band-text">
+      {{ if kicker }}
+      <p class="page-band-kicker">{{ kicker }}</p>
+      {{ /if }}
+      <h1>{{ title }}</h1>
+      {{ if description }}
+      <p>{{ description }}</p>
+      {{ /if }}
+    </div>
+  </div>
 </header>
 {{ /if }}
 {{ content }}
@@ -72,6 +97,13 @@ nav: [
     <img src="/assets/logo.small.svg" alt="" width="40" height="40">
     <span data-name>vanillapod</span>
   </a>
+  <nav class="site-footer-nav" aria-label="Footer">
+    <a href="/docs/">Docs</a>
+    <a href="/components/">Components</a>
+    <a href="/playground/">Playground</a>
+    <a href="/examples/tasks/">Example</a>
+    <a href="https://github.com/carlrafting/vanillapod">GitHub</a>
+  </nav>
   <p>Copyright &copy; 2026 vanillapod. All rights reserved.</p>
 </footer>
 

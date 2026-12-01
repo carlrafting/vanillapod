@@ -92,32 +92,141 @@
     font-size: 0.85em;
   }
   a[aria-current="page"] {
-    background: var(--color-text, canvastext);
-    color: var(--color-bg, canvas);
+    border-color: var(--color-brand-brown);
+    background: var(--color-brand-orange);
+    box-shadow: 0 2px 0 var(--color-brand-brown);
+    color: var(--color-brown-900);
+    font-weight: 700;
   }
 }
 
-/* A card in the list of components. */
+/* A card in the list of components: a sticker tile with a small drawing
+   of the component and a note on whether it needs JavaScript. */
 @scope (.component-card) {
   :scope {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.5lh;
-    padding: 0.75rlh 1rem;
-    border: var(--component-border);
-    border-radius: var(--component-radius);
+    padding: 0.5rlh 0.75rem 0.75rlh;
+    border: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
+    border-radius: 1.125rem;
+    background-color: var(--color-bg);
+    box-shadow: 0 4px 0 var(--color-brand-brown);
+    transition: translate 120ms ease, box-shadow 120ms ease;
+  }
+  :scope:has(h2 a:hover, h2 a:focus-visible) {
+    translate: 0 -3px;
+    box-shadow: 0 7px 0 var(--color-brand-brown);
   }
   h2 {
-    font-size: 1.25rem;
-    font-weight: 600;
+    padding-inline: 0.25rem;
+    font-size: 1.375rem;
+  }
+  /* The whole card is the link's target. */
+  h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
   h2 a:hover,
-  h2 a:focus-visible,
-  p a {
+  h2 a:focus-visible {
     text-decoration: underline;
   }
+  h2 a:focus-visible {
+    outline: none;
+  }
+  :scope:has(h2 a:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  > p:not(.component-card-kind) {
+    padding-inline: 0.25rem;
+  }
   .component-tags {
+    position: relative;
     margin-block-start: auto;
+    padding-inline: 0.25rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :scope {
+      transition: none;
+    }
+  }
+}
+
+/* The drawing sits on a dotted butter stage, like the page title band. */
+@scope (.component-card-preview) {
+  :scope {
+    --paper: light-dark(#fff, var(--color-night-900));
+    --ink: var(--color-text);
+    --soft: oklch(from var(--color-text) l c h / 0.2);
+    --tan: var(--color-brand-orange);
+    --butter: light-dark(var(--color-brand-cream), oklch(from var(--color-brand-cream) l c h / 0.35));
+    display: grid;
+    place-items: center;
+    block-size: 6.5rem;
+    border-radius: 0.75rem;
+    background:
+      radial-gradient(circle at 1px 1px, var(--site-dots) 1.2px, transparent 0) 0 0 / 14px 14px,
+      var(--site-butter);
+  }
+  svg {
+    inline-size: 10rem;
+    max-inline-size: 90%;
+    block-size: auto;
+    overflow: visible;
+  }
+  .paper { fill: var(--paper); }
+  .ink { fill: var(--ink); }
+  .soft { fill: var(--soft); }
+  .tan { fill: var(--tan); }
+  .butter { fill: var(--butter); }
+  .sand { fill: var(--color-sand-300); }
+  .dark { fill: var(--color-night-950); }
+  .line { stroke: var(--ink); stroke-width: 2.5; }
+  .tan-line { stroke: var(--tan); stroke-width: 2.5; }
+  :is(.stroke, .stroke-ink, .stroke-tan, .ring, .ring-thin, .dash) {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stroke { stroke: var(--ink); stroke-width: 2.5; }
+  .stroke-ink { stroke: var(--ink); stroke-width: 3; }
+  .stroke-tan { stroke: var(--tan); stroke-width: 3; }
+  .wide { stroke-width: 6; }
+  .ring { stroke: var(--soft); stroke-width: 6; }
+  .ring-thin { stroke: var(--ink); stroke-width: 2; }
+  .dash { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+  /* Code and the dark copy bar stay dark in both themes. */
+  .dark ~ .stroke-ink,
+  .dark ~ .ink {
+    fill: var(--color-brown-900);
+  }
+}
+
+/* "CSS only" or "CSS + JS", tilted like a sticker on the stage's corner. */
+@scope (.component-card-kind) {
+  :scope {
+    position: absolute;
+    inset-block-start: 0.4rem;
+    inset-inline-end: 0.4rem;
+    margin: 0;
+    padding: 0 0.5rem;
+    border: 2px solid var(--color-brown-900);
+    border-radius: 0.45rem;
+    background-color: var(--color-brand-cream);
+    color: var(--color-brown-900);
+    font-family: var(--site-display);
+    font-size: 0.75rem;
+    font-weight: 800;
+    rotate: 5deg;
+  }
+  :scope[data-kind="js"] {
+    background-color: var(--color-brown-900);
+    border-color: var(--color-brown-900);
+    color: var(--color-brand-cream);
   }
 }
 
@@ -172,41 +281,4 @@
   }
 }
 
-@scope (.component-pager) {
-  :scope {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rlh 1rem;
-    padding-block-start: 0.75rlh;
-    border-block-start: var(--component-border);
-  }
-  a {
-    display: flex;
-    flex-direction: column;
-  }
-  a[rel="next"] {
-    margin-inline-start: auto;
-    text-align: end;
-  }
-  span {
-    font-size: 0.85em;
-    color: var(--component-muted);
-  }
-  a:hover,
-  a:focus-visible {
-    text-decoration: underline;
-  }
-}
-
-/* Install snippets: a small label above each code block. */
-@scope (.component-install) {
-  :scope > * + * {
-    margin-block-start: 0.25lh;
-  }
-  .component-install-label {
-    color: var(--component-muted);
-    font-size: 0.85em;
-    font-weight: 600;
-  }
-}
+/* The previous/next pager is styled in assets/site.css. */

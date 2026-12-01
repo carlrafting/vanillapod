@@ -7,6 +7,17 @@
   {{ if metaDescription }}
   <meta name="description" content="{{ metaDescription |> escape }}">
   {{ /if }}
+  <style>
+    /* Opt in to cross-document view transitions here, not in site.css:
+       Chromium decides at the new page's first frame, and a stylesheet can
+       still be loading then (it is under the Lume dev server), which aborts
+       the transition. The names and timing live in site.css. */
+    @media (prefers-reduced-motion: no-preference) {
+      @view-transition {
+        navigation: auto;
+      }
+    }
+  </style>
   <script>
     // Apply the saved theme before first paint, so a dark choice never
     // flashes light. <theme-toggle> keeps it in sync once it loads.
@@ -27,6 +38,7 @@
   <link rel="stylesheet" href="/assets/fonts.css" media="screen">
   <link rel="stylesheet" href="/assets/global.css" media="screen">
   <link rel="stylesheet" href="/docs/styles.css" media="screen">
+  <link rel="stylesheet" href="/assets/site.css" media="screen">
   <script type="importmap">
   {
     "imports": {

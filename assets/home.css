@@ -193,21 +193,8 @@
     padding: 0;
     overflow-wrap: anywhere;
   }
-  .copy-button {
-    border: 0;
-    border-radius: 0.5rem;
-    padding: 0.375rem 0.75rem;
-    background-color: var(--color-night-700);
-    color: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-  .copy-status {
-    margin: 0;
-  }
-  .copy-status:empty {
-    display: none;
-  }
+  /* The copy button and its "Copied!" status are styled in
+     assets/site.css (.copy-control). */
 }
 
 /* Before and after. The panes stay dark in both themes; color-scheme makes

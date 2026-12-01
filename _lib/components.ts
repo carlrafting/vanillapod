@@ -167,3 +167,16 @@ export function componentInstall(
 
   return snippets;
 }
+
+/**
+ * The small drawing shown on a component's card in the list, read from
+ * `preview.svg` in its folder. Empty when the component has none.
+ */
+export function componentPreview(dir: string): string {
+  try {
+    return Deno.readTextFileSync(`${dir}/preview.svg`).trim();
+  } catch (error) {
+    if (error instanceof Deno.errors.NotFound) return "";
+    throw error;
+  }
+}

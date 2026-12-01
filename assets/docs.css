@@ -10,31 +10,73 @@
   }
   @media (min-width: 48rem) {
     :scope {
-      grid-template-columns: 12rem minmax(0, 1fr);
+      grid-template-columns: 15rem minmax(0, 1fr);
       align-items: start;
     }
   }
 }
 
-/* Sidebar beside the content on wide screens, above it on narrow ones. */
+/* Sidebar beside the content on wide screens, above it on narrow ones.
+   The guide is a path, so each page gets a numbered tile; the current one
+   is a tilted tangerine sticker. */
 @scope (.docs-nav) {
   ol {
+    counter-reset: step;
     list-style: none;
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0.25rem;
+    gap: 0.25rlh;
+  }
+
+  li {
+    counter-increment: step;
   }
 
   a {
-    display: block;
-    padding: 0.25rem 0.5rem;
-    border-inline-start: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rlh 0.5rem;
+    border-radius: 0.75rem;
+  }
+
+  a::before {
+    content: counter(step);
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 2px solid var(--color-border);
+    border-radius: 0.5rem;
+    color: var(--color-muted);
+    font-family: Gabarito, system-ui, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
+  a:hover {
+    background-color: var(--color-surface);
   }
 
   a[aria-current="page"] {
-    border-inline-start-color: currentColor;
+    background-color: var(--color-surface);
     font-weight: 600;
+  }
+
+  a[aria-current="page"]::before {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
+    box-shadow: 0 3px 0 var(--color-brand-brown);
+    color: var(--color-brown-900);
+    rotate: -5deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a::before {
+      transition: rotate 120ms ease;
+    }
   }
 
   @media (min-width: 48rem) {
@@ -75,42 +117,6 @@
     vertical-align: top;
     border-block-end: var(--docs-border);
   }
-
-  blockquote {
-    padding-inline-start: 1rem;
-    border-inline-start: var(--docs-border);
-    color: var(--docs-muted);
-  }
 }
 
-@scope (.docs-pager) {
-  :scope {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-block-start: 3rem;
-    padding-block-start: 1rem;
-    border-block-start: var(--docs-border);
-  }
-
-  a {
-    display: flex;
-    flex-direction: column;
-  }
-
-  a[rel="next"] {
-    margin-inline-start: auto;
-    text-align: end;
-  }
-
-  span {
-    font-size: 0.85em;
-    color: var(--docs-muted);
-  }
-
-  a:hover,
-  a:focus-visible {
-    text-decoration: underline;
-  }
-}
+/* The previous/next pager is styled in assets/site.css. */

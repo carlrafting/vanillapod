@@ -141,33 +141,60 @@
 }
 
 @layer misc {
+  /* The wordmark, the nav links and the theme labels share one baseline.
+     The logo tile is taken out of flow so the logo link's baseline is the
+     wordmark's own, and the tile stays centred beside it. */
   @scope (.site-header) {
     :scope {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: baseline;
       gap: 0.5rem 1.5rem;
       padding-block-end: 1lh;
       border-block-end: 1px solid var(--color-border);
     }
     :scope > .logo {
+      position: relative;
+      min-block-size: 4rem;
       margin-block-end: 0;
+      padding-inline-start: 4.5rem;
     }
     .logo > svg {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 0;
       block-size: 4rem;
       inline-size: 4rem;
+      translate: 0 -50%;
     }
     #global-nav {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.25rem 1rem;
+      align-items: baseline;
+      gap: 0.25rem;
+    }
+    /* Every link has the same padding, so the sticker on the current
+       section doesn't move its neighbours. */
+    #global-nav a {
+      padding: 0.25rem 0.75rem;
+      border-radius: 0.6rem;
+      font-family: Gabarito, system-ui, sans-serif;
+      font-size: 1.0625rem;
+      font-weight: 700;
     }
     #global-nav a:hover {
       color: var(--color-accent);
     }
-    #global-nav [aria-current="page"],
+    /* :hover is listed too, so the sticker's text never turns orange on
+       its orange background. */
+    #global-nav a:has(strong),
+    #global-nav a:has(strong):hover {
+      background-color: var(--color-brand-orange);
+      box-shadow: 0 3px 0 var(--color-brand-brown);
+      color: var(--color-brown-900);
+    }
     #global-nav strong {
-      color: var(--color-accent);
+      font-weight: 800;
     }
   }
 
@@ -229,14 +256,21 @@
     padding: 1lh 1rem;
   }
 
+  /* A butter band that closes every page, edge to edge like the title
+     band. It pulls out of <html>'s side and bottom padding. */
   @scope (.site-footer) {
     :scope {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      gap: 0.25rlh 1.5rem;
-      padding-block-start: 1rlh;
-      border-block-start: 1px solid var(--color-border);
+      gap: 0.75rlh 2rem;
+      margin: 2rlh -1rem -1lh;
+      padding: 1.75rlh max(5vw, 1rem);
+      border-block-start: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
+      background-color: light-dark(
+        oklch(from var(--color-brand-cream) l c h / 0.6),
+        oklch(from var(--color-brand-brown) 28% c h)
+      );
     }
     :scope > .logo {
       margin-block-end: 0;
@@ -246,12 +280,35 @@
       height: 2.5rem;
     }
     :scope > .logo > [data-name] {
-      font-size: 1.25rem;
+      font-size: 1.75rem;
+      font-weight: 900;
+    }
+    .site-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rlh 1.5rem;
+      font-family: Gabarito, system-ui, sans-serif;
+      font-size: 1.0625rem;
+      font-weight: 700;
+    }
+    .site-footer-nav a:hover {
+      color: var(--color-accent);
     }
     p {
+      grid-column: 1 / -1;
       margin: 0;
       color: var(--color-muted);
+      font-size: 0.875rem;
     }
+    @media (max-width: 40rem) {
+      :scope {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+  /* The home page ends on its tangerine band, so the footer joins it. */
+  main:has(> .home-examples) + .site-footer {
+    margin-block-start: 0;
   }
 
   @scope (.logo) {
