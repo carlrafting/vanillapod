@@ -6,31 +6,30 @@
    follows the type, and rlh (the root line height) for layout space such
    as band padding and grid gaps. Inline spacing stays in rem. */
 
-.home {
-  --home-display: Gabarito, system-ui, sans-serif;
-  --home-tangerine: var(--color-brand-orange);
-  --home-brown: var(--color-brand-brown);
-  --home-ink-on-tangerine: var(--color-brown-900);
-  --home-glow-a: light-dark(rgb(254 226 136 / 0.9), rgb(255 143 68 / 0.28));
-  --home-glow-b: light-dark(rgb(255 117 61 / 0.35), rgb(255 91 49 / 0.22));
-  --home-gutter: max(5vw, 1rem);
-}
-
-.home h1,
-.home h2,
-.home h3 {
-  font-family: var(--home-display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-}
-
-.home h2 {
-  font-size: clamp(1.875rem, 4vw, 2.75rem);
-}
-
-.home h3 {
-  font-size: 1.375rem;
+@scope (.home) {
+  :scope {
+    --home-display: Gabarito, system-ui, sans-serif;
+    --home-tangerine: var(--color-brand-orange);
+    --home-brown: var(--color-brand-brown);
+    --home-ink-on-tangerine: var(--color-brown-900);
+    --home-glow-a: light-dark(rgb(254 226 136 / 0.9), rgb(255 143 68 / 0.28));
+    --home-glow-b: light-dark(rgb(255 117 61 / 0.35), rgb(255 91 49 / 0.22));
+    --home-gutter: max(5vw, 1rem);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--home-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  h2 {
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+  }
+  h3 {
+    font-size: 1.375rem;
+  }
 }
 
 /* Bands run edge to edge. The page has 1rem of side padding on <html>, so
