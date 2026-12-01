@@ -287,13 +287,8 @@
    header and footer stay put, the title band morphs into the next one and
    the stickers (the current nav section, the current guide step) slide to
    their new place. Browsers without support navigate as before, and
-   reduced motion turns the animation off. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-
+   reduced motion turns the animation off. The opt-in itself is inline in
+   _includes/layouts/document.vto. */
 .site-header {
   view-transition-name: site-header;
 }
