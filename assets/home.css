@@ -244,10 +244,19 @@
 }
 
 .home-pane pre {
+  flex: 1;
   margin: 0;
   background: none;
   border-radius: 0;
   font-size: 0.875rem;
+}
+
+/* A slightly smaller code size on phones lets an import line fit. */
+@media (max-width: 26rem) {
+  .home-pane pre {
+    padding-inline: 0.875rem;
+    font-size: 0.8125rem;
+  }
 }
 
 .home-pane p {
@@ -263,6 +272,19 @@
   margin-block-start: 1.5rem;
   font-weight: 600;
   color: var(--color-accent);
+}
+
+/* Creating elements follows straight on from the comparison, so it
+   skips the top padding that would double the gap between them. */
+.home-compare + .home-create {
+  padding-block-start: 0;
+}
+
+.home-pane p code {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.25rem;
+  background-color: var(--color-night-900);
+  color: inherit;
 }
 
 /* Packages */

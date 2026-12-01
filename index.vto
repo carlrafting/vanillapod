@@ -99,6 +99,41 @@ enhance(document.querySelector("#signup"), {
   </div>
 </section>
 
+<section class="home-band home-create" aria-labelledby="home-create-title">
+  <div class="home-wrap">
+    <div class="home-intro">
+      <h2 id="home-create-title">Or build it in JavaScript</h2>
+      <p>When there's no markup to start from, create it. Each common HTML element has a helper with the same name, and <code>h()</code> makes any element from a CSS-style selector. Both take the same props as <code>enhance()</code>.</p>
+    </div>
+    <div class="home-panes">
+      <figure class="home-pane" data-variant="after">
+        <figcaption>Element helpers</figcaption>
+        <pre><code class="language-js">import { li, ul } from "@vanillapod/dom";
+
+const steps = ul(
+  { class: "steps" },
+  li("Write the HTML"),
+  li({ class: "done" }, "Add behavior"),
+);</code></pre>
+        <p>Props first, then children. Text is never parsed as HTML.</p>
+      </figure>
+      <figure class="home-pane" data-variant="after">
+        <figcaption>From a selector</figcaption>
+        <pre><code class="language-js">import { h } from "@vanillapod/dom";
+
+const card = h(
+  "article.card#intro",
+  h("h2", "Hello"),
+  h("p.muted", "Made from selectors"),
+);
+const toggle = h("theme-toggle");</code></pre>
+        <p>Tag, <code>#id</code> and <code>.classes</code> in one string, for any tag, custom elements too.</p>
+      </figure>
+    </div>
+    <p><a class="home-more" href="/docs/elements/">More about creating elements →</a></p>
+  </div>
+</section>
+
 <section class="home-band home-packages" aria-labelledby="home-packages-title">
   <div class="home-wrap">
     <div class="home-intro">
