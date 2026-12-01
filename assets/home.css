@@ -1,66 +1,425 @@
-/* Home page: links, call-to-action row and the package cards. */
-main a:not(.home-button) {
-  text-decoration: underline;
-}
+/* Home page: a hero with the logo illustration, then full-width bands.
+   Colors come from the site's tokens in docs/styles.css, so every band
+   follows the light and dark themes.
 
-.home-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
+   Block spacing uses line-height units: lh for space inside text, so it
+   follows the type, and rlh (the root line height) for layout space such
+   as band padding and grid gaps. Inline spacing stays in rem. */
 
-/* Links styled as buttons. The secondary style is the default; the primary
-   one fills with the accent color. Both pick their colors from the site's
-   light-dark() tokens, so they follow the theme. */
-.home-button {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  padding-inline: 1.25rem;
-  border: 2px solid var(--color-text);
-  border-radius: 0.5rem;
-  font-weight: 600;
-  color: var(--color-text);
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-
-.home-button:hover {
-  background-color: var(--color-surface);
-}
-
-.home-button[data-variant="primary"] {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-bg);
-}
-
-.home-button[data-variant="primary"]:hover {
-  background-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
-  border-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-button {
-    transition: none;
+@scope (.home) {
+  :scope {
+    --home-display: Gabarito, system-ui, sans-serif;
+    --home-tangerine: var(--color-brand-orange);
+    --home-brown: var(--color-brand-brown);
+    --home-ink-on-tangerine: var(--color-brown-900);
+    --home-glow-a: light-dark(oklch(91.7% 0.114 92.7 / 0.9), oklch(75.9% 0.161 51.5 / 0.28));
+    --home-glow-b: light-dark(oklch(71.9% 0.182 41.2 / 0.35), oklch(68.5% 0.207 35.1 / 0.22));
+    --home-gutter: max(5vw, 1rem);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--home-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  h2 {
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+  }
+  h3 {
+    font-size: 1.375rem;
   }
 }
 
-.home-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: 1rem;
-  list-style: none;
-  padding: 0;
+
+/* Bands run edge to edge. The page has 1rem of side padding on <html>, so
+   each band pulls out by that much and puts its own gutter back inside. */
+@scope (.home-band) {
+  :scope {
+    margin-inline: -1rem;
+    padding-block: clamp(2rlh, 7vw, 4rlh);
+    padding-inline: var(--home-gutter);
+  }
+  .home-wrap {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+  }
 }
 
-.home-cards .card {
-  block-size: 100%;
-  box-sizing: border-box;
-  align-content: start;
+@scope (.home-intro) {
+  :scope {
+    max-inline-size: 60ch;
+    margin-block-end: 1.5rlh;
+  }
+  p {
+    color: var(--color-muted);
+    font-size: 1.125rem;
+  }
+  h2 + p {
+    margin-block-start: 0.5lh;
+  }
 }
 
-/* The page uses .readable to keep prose to a comfortable line length; the
-   cards may use the full width. */
-.readable > .home-cards {
-  max-inline-size: none;
+/* Hero */
+@scope (.home-hero) {
+  :scope {
+    position: relative;
+    isolation: isolate;
+    padding-block-start: clamp(1rlh, 5vw, 3rlh);
+  }
+  :scope::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(45% 60% at 72% 45%, var(--home-glow-a), transparent 70%),
+      radial-gradient(35% 45% at 88% 70%, var(--home-glow-b), transparent 70%);
+  }
+  .home-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(1rlh, 4vw, 2.5rlh) clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+  h1 {
+    font-size: clamp(2.5rem, 5.6vw, 4.5rem);
+    font-weight: 900;
+    max-inline-size: 13ch;
+  }
+  .home-lede {
+    color: var(--color-muted);
+    font-size: clamp(1.0625rem, 1.8vw, 1.25rem);
+    max-inline-size: 40ch;
+    margin-block: 0.75lh 1lh;
+  }
+  .home-scene {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+  .home-float {
+    animation: home-float 7s ease-in-out infinite;
+  }
+  @media (max-width: 54rem) {
+    .home-hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .home-scene {
+      order: -1;
+      max-inline-size: 32rem;
+      margin-inline: auto;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-float {
+      animation: none;
+    }
+  }
+}
+
+@keyframes home-float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+/* Calls to action. Tangerine with dark text keeps 5.5:1 contrast. */
+@scope (.home-actions) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rlh 0.75rem;
+    margin-block-end: 1rlh;
+  }
+}
+
+@scope (.home-button) {
+  :scope {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 3rem;
+    padding-inline: 1.5rem;
+    border: 2px solid var(--color-text);
+    border-radius: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text);
+    transition: transform 120ms ease, box-shadow 120ms ease,
+      background-color 120ms ease;
+  }
+  :scope:hover {
+    background-color: var(--color-surface);
+  }
+  :scope[data-variant="primary"] {
+    background-color: var(--home-tangerine);
+    border-color: var(--home-tangerine);
+    color: var(--home-ink-on-tangerine);
+    box-shadow: 0 4px 0 var(--home-brown);
+  }
+  :scope[data-variant="primary"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--home-brown);
+  }
+  :scope[data-variant="primary"]:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--home-brown);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :scope {
+      transition: none;
+    }
+  }
+}
+
+/* Import line with a copy button */
+@scope (.home-install) {
+  :scope {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    max-inline-size: 100%;
+    padding: 0.5rem 0.5rem 0.5rem 1.125rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-night-700);
+    background-color: var(--color-night-950);
+    color: var(--color-sand-50);
+    font-size: 0.875rem;
+  }
+  code {
+    background: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .copy-button {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    background-color: var(--color-night-700);
+    color: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .copy-status {
+    margin: 0;
+  }
+  .copy-status:empty {
+    display: none;
+  }
+}
+
+/* Before and after. The panes stay dark in both themes; color-scheme makes
+   the site's light-dark() code colors pick their dark values here. */
+@scope (.home-panes) {
+  :scope {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 0.75rlh 1.25rem;
+  }
+}
+
+@scope (.home-more) {
+  :scope {
+    display: inline-block;
+    margin-block-start: 1rlh;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+}
+
+/* Creating elements follows straight on from the comparison, so it
+   skips the top padding that would double the gap between them. */
+@scope (.home-compare + .home-create) {
+  :scope {
+    padding-block-start: 0;
+  }
+}
+
+@scope (.home-pane) {
+  :scope {
+    color-scheme: dark;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border-radius: 1rem;
+    overflow: hidden;
+    background-color: var(--color-night-950);
+    color: var(--color-sand-50);
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5lh 1.125rem;
+    background-color: var(--color-night-900);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  figcaption::before {
+    content: "";
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    background-color: var(--color-brand-cream);
+  }
+  :scope[data-variant="after"] figcaption::before {
+    background-color: var(--home-tangerine);
+  }
+  /* The highlighted pre also matches docs/styles.css's
+     :root pre[class*="language-"], so match its specificity. */
+  :scope :is(pre, pre[class*="language-"]) {
+    flex: 1;
+    margin: 0;
+    background: none;
+    border-radius: 0;
+    font-size: 0.875rem;
+  }
+  p {
+    margin: auto 0 0;
+    padding: 0.5lh 1.125rem;
+    border-block-start: 1px solid var(--color-night-700);
+    color: var(--color-sand-300);
+    font-size: 0.875rem;
+  }
+  p code {
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 0.25rem;
+    background-color: var(--color-night-900);
+    color: inherit;
+  }
+  /* A slightly smaller code size on phones lets an import line fit. */
+  @media (max-width: 26rem) {
+    :scope :is(pre, pre[class*="language-"]) {
+      padding-inline: 0.875rem;
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+/* Packages */
+@scope (.home-packages) {
+  :scope {
+    background-color: var(--color-surface);
+    border-block: 1px solid var(--color-border);
+  }
+  .home-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 0.75rlh 1.25rem;
+    list-style: none;
+  }
+}
+
+@scope (.home-card) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5lh;
+    block-size: 100%;
+    box-sizing: border-box;
+    padding: 1rlh 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1.125rem;
+    background-color: var(--color-bg);
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+  :scope:hover {
+    transform: translateY(-4px);
+    border-color: var(--home-tangerine);
+  }
+  p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+  .home-card-link {
+    margin-block-start: auto;
+    padding-block-start: 0.25lh;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+  /* Small tiles in the logo's colors. */
+  .home-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    border-radius: 0.8rem;
+    background: linear-gradient(135deg, oklch(91.7% 0.114 92.7) 0 50%, oklch(87.8% 0.121 81.8) 50%);
+    box-shadow: inset 0 0 0 5px oklch(71.9% 0.182 41.2);
+    color: var(--home-brown);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :scope {
+      transition: none;
+    }
+  }
+}
+
+/* Examples */
+@scope (.home-examples) {
+  :scope {
+    background-color: var(--home-tangerine);
+    color: var(--home-ink-on-tangerine);
+  }
+  .home-examples-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 1.5rlh 2rem;
+    align-items: center;
+  }
+  .home-examples-grid > div p {
+    margin-block-start: 0.5lh;
+    font-size: 1.125rem;
+  }
+  @media (max-width: 48rem) {
+    .home-examples-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@scope (.home-example-links) {
+  :scope {
+    display: grid;
+    gap: 0.5rlh;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rlh 1.375rem;
+    border-radius: 1rem;
+    background-color: var(--color-cream-50);
+    color: var(--color-brown-900);
+    box-shadow: 0 5px 0 var(--home-brown);
+    font-size: 1.5rem;
+    line-height: 1.3;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 0 var(--home-brown);
+  }
+  strong {
+    display: block;
+    font-family: var(--home-display);
+    font-size: 1.375rem;
+    font-weight: 800;
+  }
+  strong + span {
+    display: block;
+    font-size: 0.9375rem;
+    color: var(--color-brown-500);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a {
+      transition: none;
+    }
+  }
 }
