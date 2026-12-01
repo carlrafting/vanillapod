@@ -131,31 +131,8 @@
     border-radius: 50%;
     background-color: var(--color-brand-orange);
   }
-  /* The status ("Copied!") shows just left of the button, which stays at
-     the end of the caption. */
-  .copy-button {
-    order: 2;
+  .copy-control {
     margin-inline-start: auto;
-    padding: 0.125lh 0.625rem;
-    border: 0;
-    border-radius: 0.5rem;
-    background-color: var(--color-night-700);
-    color: inherit;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .copy-status {
-    order: 1;
-    margin-inline-start: auto;
-    color: var(--color-sand-300);
-    font-weight: 400;
-  }
-  .copy-status:empty {
-    display: none;
-  }
-  .copy-button:has(+ .copy-status:not(:empty)) {
-    margin-inline-start: 0;
   }
   /* Matches the specificity of the Prism overrides in docs/styles.css. */
   :scope :is(pre, pre[class*="language-"]) {
@@ -263,5 +240,45 @@
     font-family: var(--site-display);
     font-weight: 900;
     rotate: -6deg;
+  }
+}
+
+/* A copy button whose status ("Copied!", "Copy failed") briefly covers
+   it, in the same spot and size, so nothing around it moves. The status
+   stays a live region, so screen readers still hear the result. */
+@scope (.copy-control) {
+  :scope {
+    --copy-control-bg: var(--color-night-700);
+    display: inline-grid;
+    flex: none;
+  }
+  :is(.copy-button, .copy-status) {
+    grid-area: 1 / 1;
+  }
+  .copy-button {
+    min-inline-size: 6.5em;
+    padding: 0.25em 0.75em;
+    border: 0;
+    border-radius: 0.5rem;
+    background-color: var(--copy-control-bg);
+    color: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .copy-status {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    border-radius: 0.5rem;
+    background-color: var(--copy-control-bg);
+    color: var(--color-sand-50);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .copy-status:empty {
+    visibility: hidden;
   }
 }

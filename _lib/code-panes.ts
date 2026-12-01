@@ -5,8 +5,10 @@
  * <figure class="code-pane">
  *   <figcaption>
  *     JavaScript
- *     <button class="copy-button" data-copy-target="code-1" hidden>Copy</button>
- *     <span class="copy-status" role="status" aria-live="polite"></span>
+ *     <span class="copy-control">
+ *       <button class="copy-button" data-copy-target="code-1" hidden>Copy</button>
+ *       <span class="copy-status" role="status" aria-live="polite"></span>
+ *     </span>
  *   </figcaption>
  *   <pre><code id="code-1" class="language-js">…</code></pre>
  * </figure>
@@ -81,7 +83,12 @@ export function addCodePanes(document: Document) {
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
 
-    caption.append(button, status);
+    // The status sits on top of the button, so "Copied!" replaces "Copy"
+    // for a moment. initCopyButtons() writes to the button's next sibling.
+    const control = document.createElement("span");
+    control.setAttribute("class", "copy-control");
+    control.append(button, status);
+    caption.append(control);
     pre.replaceWith(figure);
     figure.append(caption, pre);
   }
