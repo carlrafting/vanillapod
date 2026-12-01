@@ -282,3 +282,35 @@
     visibility: hidden;
   }
 }
+
+/* Page-to-page transitions. Same-origin navigations cross-fade, while the
+   header and footer stay put, the title band morphs into the next one and
+   the stickers (the current nav section, the current guide step) slide to
+   their new place. Browsers without support navigate as before, and
+   reduced motion turns the animation off. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+.site-header {
+  view-transition-name: site-header;
+}
+.site-footer {
+  view-transition-name: site-footer;
+}
+.page-band {
+  view-transition-name: page-band;
+}
+#global-nav a:has(strong) {
+  view-transition-name: nav-sticker;
+}
+.docs-nav a[aria-current="page"] {
+  view-transition-name: docs-step;
+}
+
+::view-transition-group(*) {
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
