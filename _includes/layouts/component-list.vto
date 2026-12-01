@@ -30,6 +30,13 @@ layout: ./page.vto
   <ul class="component-grid">
     {{ for component of shown }}
       <li class="component-card">
+        {{ set preview = component.url |> componentPreview }}
+        {{ if preview }}
+          <div class="component-card-preview">{{ preview }}</div>
+        {{ /if }}
+        <p class="component-card-kind" data-kind="{{ (component.tags ?? []).includes("javascript") ? "js" : "css" }}">
+          {{ (component.tags ?? []).includes("javascript") ? "CSS + JS" : "CSS only" }}
+        </p>
         <h2><a href="{{ component.url }}">{{ component.title }}</a></h2>
         <p>{{ component.description }}</p>
         {{ if component.tags && component.tags.length > 0 }}

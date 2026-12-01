@@ -45,10 +45,7 @@ layout: ./page.vto
         the options.
       </p>
       {{ for snippet of snippets }}
-        <div class="component-install">
-          <p class="component-install-label">{{ snippet.label }}</p>
-          <pre><code class="language-{{ snippet.language }}">{{ snippet.code |> escape }}</code></pre>
-        </div>
+        <pre data-caption="{{ snippet.label }}"><code class="language-{{ snippet.language }}">{{ snippet.code |> escape }}</code></pre>
       {{ /for }}
     </section>
   {{ /if }}
@@ -119,3 +116,13 @@ layout: ./page.vto
     </nav>
   {{ /if }}
 </div>
+
+<script type="module">
+  import { initCopyButtons } from "/components/copy-button/copy-button.js";
+
+  // Code panes (see _lib/code-panes.ts) hide their copy buttons until now.
+  for (const button of document.querySelectorAll(".code-pane .copy-button")) {
+    button.hidden = false;
+  }
+  initCopyButtons(document, ".code-pane .copy-button");
+</script>

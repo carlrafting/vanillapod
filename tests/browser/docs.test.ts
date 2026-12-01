@@ -55,6 +55,13 @@ Deno.test("Docs pages in Chromium", async (t) => {
             `${path}: ${language} is highlighted`,
           );
         }
+        // Each code block sits in a captioned pane with a working copy
+        // button, shown once the page's script has run.
+        const panes = page.locator(".docs-content .code-pane");
+        assertEquals(await panes.count(), blocks.length);
+        for (const button of await panes.locator(".copy-button").all()) {
+          assert(await button.isVisible(), `${path}: copy button shown`);
+        }
         const next = page.locator(".docs-pager a[rel=next]");
         if (index < pages.length - 1) await next.click();
         else assertEquals(await next.count(), 0);

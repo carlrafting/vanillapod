@@ -8,6 +8,7 @@
   "publish": {
     "exclude": [
       "_data.yml",
+      "**/preview.svg",
       "index.vto",
       "tags.page.js"
     ]

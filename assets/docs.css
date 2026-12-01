@@ -75,42 +75,6 @@
     vertical-align: top;
     border-block-end: var(--docs-border);
   }
-
-  blockquote {
-    padding-inline-start: 1rem;
-    border-inline-start: var(--docs-border);
-    color: var(--docs-muted);
-  }
 }
 
-@scope (.docs-pager) {
-  :scope {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-block-start: 3rem;
-    padding-block-start: 1rem;
-    border-block-start: var(--docs-border);
-  }
-
-  a {
-    display: flex;
-    flex-direction: column;
-  }
-
-  a[rel="next"] {
-    margin-inline-start: auto;
-    text-align: end;
-  }
-
-  span {
-    font-size: 0.85em;
-    color: var(--docs-muted);
-  }
-
-  a:hover,
-  a:focus-visible {
-    text-decoration: underline;
-  }
-}
+/* The previous/next pager is styled in assets/site.css. */

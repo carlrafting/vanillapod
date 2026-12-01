@@ -1,0 +1,264 @@
+/* Shared look for every page: the title band, headings, code panes, the
+   previous/next pager and the footer. They reuse the home page's sticker
+   tiles: a 2px ink frame, a hard brown drop and the logo's colors.
+
+   Block spacing uses line-height units: lh for space inside text and rlh
+   for layout space. Inline spacing stays in rem. */
+
+:root {
+  --site-display: Gabarito, system-ui, sans-serif;
+  --site-frame: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
+  --site-drop: var(--color-brand-brown);
+  --site-butter: light-dark(
+    oklch(from var(--color-brand-cream) l c h / 0.55),
+    oklch(from var(--color-brand-brown) 28% c h)
+  );
+  --site-dots: light-dark(
+    oklch(from var(--color-brand-brown) l c h / 0.16),
+    oklch(from var(--color-brand-cream) l c h / 0.1)
+  );
+  --site-gutter: max(5vw, 1rem);
+}
+
+/* Headings in the page body use the home page's display face. */
+:where(main) :where(h2, h3) {
+  font-family: var(--site-display);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* Title band. It runs edge to edge: the page has 1rem of side padding on
+   <html>, so the band pulls out by that much and puts its gutter back. */
+@scope (.page-band) {
+  :scope {
+    margin-inline: -1rem;
+    margin-block-end: 1.5rlh;
+    padding: 1.75rlh var(--site-gutter) 1.5rlh;
+    border-block: var(--site-frame);
+    background:
+      radial-gradient(circle at 1px 1px, var(--site-dots) 1.2px, transparent 0)
+        0 0 / 16px 16px,
+      var(--site-butter);
+  }
+  .page-band-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    max-inline-size: 72rem;
+  }
+  /* A small tile in the logo's colors, tilted like a sticker. */
+  .page-band-tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    border-radius: 1rem;
+    background: linear-gradient(135deg, oklch(91.7% 0.114 92.7) 0 50%, oklch(87.8% 0.121 81.8) 50%);
+    box-shadow: inset 0 0 0 6px oklch(71.9% 0.182 41.2), 0 5px 0 var(--site-drop);
+    color: var(--color-brand-brown);
+    font: 700 1.5rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    rotate: -4deg;
+  }
+  .page-band-text > * {
+    margin: 0;
+  }
+  .page-band-text > * + * {
+    margin-block-start: 0.5lh;
+  }
+  .page-band-kicker {
+    color: var(--color-accent);
+    font-family: var(--site-display);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: var(--site-display);
+    font-size: clamp(2.25rem, 5vw, 3.75rem);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+  h1 + p {
+    max-inline-size: 55ch;
+    color: var(--color-muted);
+    font-size: 1.1875rem;
+  }
+  @media (max-width: 40rem) {
+    .page-band-inner {
+      flex-direction: column;
+      align-items: start;
+      gap: 1rlh;
+    }
+    .page-band-tile {
+      inline-size: 3.25rem;
+      block-size: 3.25rem;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+/* Code panes: dark in both themes, with a caption and a copy button.
+   color-scheme makes the light-dark() code colors pick their dark values.
+   The markup comes from _lib/code-panes.ts at build time. */
+@scope (.code-pane) {
+  :scope {
+    color-scheme: dark;
+    margin: 0;
+    overflow: hidden;
+    border: var(--site-frame);
+    border-radius: 1rem;
+    background-color: var(--color-night-950);
+    box-shadow: 0 4px 0 var(--site-drop);
+    color: var(--color-sand-50);
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.4lh 0.5rem 0.4lh 1rem;
+    background-color: var(--color-night-900);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  figcaption::before {
+    content: "";
+    flex: none;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    background-color: var(--color-brand-orange);
+  }
+  .copy-button {
+    margin-inline-start: auto;
+    padding: 0.125lh 0.625rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background-color: var(--color-night-700);
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .copy-status {
+    order: -1;
+    margin-inline-start: auto;
+    color: var(--color-sand-300);
+    font-weight: 400;
+  }
+  .copy-status:empty {
+    display: none;
+  }
+  .copy-status:not(:empty) + .copy-button {
+    margin-inline-start: 0;
+  }
+  /* Matches the specificity of the Prism overrides in docs/styles.css. */
+  :scope :is(pre, pre[class*="language-"]) {
+    margin: 0;
+    border-radius: 0;
+    background: none;
+  }
+}
+
+/* Previous and next: two equal tiles, with the way forward in tangerine. */
+@scope (.docs-pager, .component-pager) {
+  :scope {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rlh 1rem;
+    margin-block-start: 2rlh;
+    padding: 0;
+    border: 0;
+  }
+  a {
+    display: block;
+    padding: 0.6rlh 1.25rem;
+    border: var(--site-frame);
+    border-radius: 1rem;
+    background-color: var(--color-bg);
+    box-shadow: 0 4px 0 var(--site-drop);
+    font-family: var(--site-display);
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: translate 120ms ease, box-shadow 120ms ease;
+  }
+  a:hover,
+  a:focus-visible {
+    text-decoration: none;
+    translate: 0 -2px;
+    box-shadow: 0 6px 0 var(--site-drop);
+  }
+  span {
+    display: block;
+    color: var(--color-muted);
+    font-family: system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  a[rel="prev"] {
+    grid-column: 1;
+  }
+  a[rel="next"] {
+    grid-column: 2;
+    margin-inline-start: 0;
+    background-color: var(--color-brand-orange);
+    color: var(--color-brown-900);
+    text-align: end;
+  }
+  a[rel="next"] span {
+    color: inherit;
+  }
+  @media (max-width: 40rem) {
+    :scope {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    a[rel="next"] {
+      grid-column: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a {
+      transition: none;
+    }
+  }
+}
+
+/* Callouts in the guide: a butter note with a tilted "!" tile. */
+@scope (.docs-content blockquote) {
+  :scope {
+    position: relative;
+    margin-inline: 0;
+    padding: 0.75rlh 1.25rem 0.75rlh 3.5rem;
+    border: var(--site-frame);
+    border-radius: 1rem;
+    background-color: light-dark(oklch(from var(--color-brand-cream) l c h / 0.7), oklch(from var(--color-brand-brown) 30% c h));
+    box-shadow: 0 4px 0 var(--site-drop);
+    color: var(--color-text);
+  }
+  :scope > * {
+    margin: 0;
+  }
+  :scope > * + * {
+    margin-block-start: 0.5lh;
+  }
+  :scope::before {
+    content: "!";
+    position: absolute;
+    inset-block-start: 0.75rlh;
+    inset-inline-start: 1rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.6rem;
+    block-size: 1lh;
+    border-radius: 0.45rem;
+    background-color: var(--color-brand-orange);
+    color: var(--color-brown-900);
+    font-family: var(--site-display);
+    font-weight: 900;
+    rotate: -6deg;
+  }
+}

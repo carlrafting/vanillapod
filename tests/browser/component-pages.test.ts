@@ -17,6 +17,22 @@ Deno.test("Component pages in Chromium", async (t) => {
         await page.locator(".component-filter [aria-current=page]").innerText(),
         "All",
       );
+      // Every card has a drawing and says whether it needs JavaScript.
+      assertEquals(
+        await page.locator(".component-card .component-card-preview svg")
+          .count(),
+        await cards.count(),
+      );
+      const tabs = page.locator(".component-card", { hasText: "Tabs" });
+      assertEquals(
+        (await tabs.locator(".component-card-kind").innerText()).trim(),
+        "CSS + JS",
+      );
+      const badge = page.locator(".component-card", { hasText: "Badge" });
+      assertEquals(
+        (await badge.locator(".component-card-kind").innerText()).trim(),
+        "CSS only",
+      );
       await page.locator(".component-card h2 a", { hasText: "Tabs" }).click();
       await page.waitForURL(`${baseURL}/components/tabs/`);
     });
@@ -61,8 +77,15 @@ Deno.test("Component pages in Chromium", async (t) => {
         ]);
 
         // Install snippets load the stylesheet and the module's export.
-        const install = await page.locator(".component-install pre")
+        const install = await page.locator("#install ~ .code-pane pre")
           .allInnerTexts();
+        assertEquals(
+          await page.locator("#install ~ .code-pane figcaption")
+            .evaluateAll((captions) =>
+              captions.map((caption) => caption.firstChild?.textContent)
+            ),
+          ["Styles", "Module"],
+        );
         assertEquals(install.length, 2);
         assertStringIncludes(install[0], "/components/tabs/styles.css");
         assertStringIncludes(install[1], '"@vanillapod/dom"');

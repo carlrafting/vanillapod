@@ -7,8 +7,10 @@ import { escape } from "@std/html";
 import {
   componentCustomProperties,
   componentInstall,
+  componentPreview,
   componentSources,
 } from "./_lib/components.ts";
+import { addCodePanes } from "./_lib/code-panes.ts";
 
 const site = lume();
 site.loadPages([".html.vto"]);
@@ -29,9 +31,20 @@ site.filter(
   (url: string) => componentCustomProperties(site.src(url)),
 );
 site.filter(
+  "componentPreview",
+  (url: string) => componentPreview(site.src(url)),
+);
+site.filter(
   "componentInstall",
   (url: string, options) => componentInstall(site.src(url), options),
 );
+// Code blocks in the guide and on component pages get a caption and a copy
+// button. This runs after Prism, so the highlighted markup is kept.
+site.process([".html"], (pages) => {
+  for (const page of pages) {
+    if (page.document) addCodePanes(page.document);
+  }
+});
 site.ignore("./.claude/", "./README.md", "./components/README.md", "./tests");
 
 export default site;

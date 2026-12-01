@@ -1,9 +1,11 @@
 import { assert, assertEquals } from "@std/assert";
 import {
   componentInstall,
+  componentPreview,
   componentSources,
   customProperties,
 } from "../../_lib/components.ts";
+import { captionFor } from "../../_lib/code-panes.ts";
 
 Deno.test("customProperties reads declarations and var() fallbacks in order", () => {
   const css = `
@@ -75,4 +77,24 @@ Deno.test("componentInstall builds snippets from a component's files", () => {
 
   const [, dialog] = componentInstall(dir("dialog"), options);
   assert(!dialog.code.includes("importmap"), "dialog has no imports");
+});
+
+Deno.test("every component has a preview drawing", () => {
+  const root = new URL("../../components/", import.meta.url).pathname;
+  for (const entry of Deno.readDirSync(root)) {
+    if (!entry.isDirectory) continue;
+    const svg = componentPreview(`${root}${entry.name}`);
+    assert(svg.startsWith("<svg"), `${entry.name} has preview.svg`);
+    assert(svg.includes('aria-hidden="true"'), `${entry.name} is decorative`);
+  }
+  assertEquals(componentPreview(`${root}does-not-exist`), "");
+});
+
+Deno.test("captionFor names a code block by caption or language", () => {
+  assertEquals(captionFor("language-js"), "JavaScript");
+  assertEquals(captionFor("language-sh"), "Terminal");
+  assertEquals(captionFor("token language-html"), "HTML");
+  assertEquals(captionFor("language-toml"), "TOML");
+  assertEquals(captionFor(""), "Code");
+  assertEquals(captionFor("language-js", "Module"), "Module");
 });
