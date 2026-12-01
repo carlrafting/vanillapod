@@ -5,6 +5,7 @@ import {
   debounce,
   delay,
   isEqual,
+  throttle,
 } from "./utils.js";
 
 Deno.test("checkType returns lowercase type names", () => {
@@ -51,6 +52,72 @@ Deno.test("debounce collapses rapid calls into one", async () => {
   await new Promise((r) => setTimeout(r, 60));
   assertEquals(count, 1);
   assertEquals(last, 3);
+});
+
+Deno.test("debounce keeps the caller's this", async () => {
+  const target = {
+    seen: null as unknown,
+    handle: debounce(function (this: unknown) {
+      (target as { seen: unknown }).seen = this;
+    }, 10),
+  };
+  target.handle();
+  await new Promise((r) => setTimeout(r, 30));
+  assertEquals(target.seen, target);
+});
+
+Deno.test("debounce with asap keeps the caller's this", async () => {
+  const target = {
+    seen: null as unknown,
+    handle: debounce(
+      function (this: unknown) {
+        (target as { seen: unknown }).seen = this;
+      },
+      10,
+      true,
+    ),
+  };
+  target.handle();
+  assertEquals(target.seen, target);
+  await new Promise((r) => setTimeout(r, 30));
+});
+
+Deno.test("throttle runs the first call right away", () => {
+  const calls: number[] = [];
+  const fn = throttle((n: number) => calls.push(n), 50);
+  fn(1);
+  assertEquals(calls, [1]);
+});
+
+Deno.test("throttle collapses calls in the interval into one trailing call", async () => {
+  const calls: number[] = [];
+  const fn = throttle((n: number) => calls.push(n), 30);
+  fn(1);
+  fn(2);
+  fn(3);
+  assertEquals(calls, [1]);
+  await new Promise((r) => setTimeout(r, 60));
+  assertEquals(calls, [1, 3]);
+});
+
+Deno.test("throttle runs again right away once the interval has passed", async () => {
+  const calls: number[] = [];
+  const fn = throttle((n: number) => calls.push(n), 20);
+  fn(1);
+  await new Promise((r) => setTimeout(r, 40));
+  fn(2);
+  assertEquals(calls, [1, 2]);
+});
+
+Deno.test("throttle keeps the caller's this", () => {
+  const target = {
+    seen: null as unknown,
+    handle: throttle(function (this: unknown) {
+      (target as { seen: unknown }).seen = this;
+    }, 20),
+  };
+  target.handle();
+  assertEquals(target.seen, target);
 });
 
 function withFakeLocalStorage(run: (store: Map<string, string>) => void) {
