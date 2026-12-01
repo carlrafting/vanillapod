@@ -256,7 +256,9 @@
   :scope[data-variant="after"] figcaption::before {
     background-color: var(--home-tangerine);
   }
-  pre {
+  /* The highlighted pre also matches docs/styles.css's
+     :root pre[class*="language-"], so match its specificity. */
+  :scope :is(pre, pre[class*="language-"]) {
     margin: 0;
     background: none;
     border-radius: 0;
