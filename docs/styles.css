@@ -185,7 +185,10 @@
     #global-nav a:hover {
       color: var(--color-accent);
     }
-    #global-nav a:has(strong) {
+    /* :hover is listed too, so the sticker's text never turns orange on
+       its orange background. */
+    #global-nav a:has(strong),
+    #global-nav a:has(strong):hover {
       background-color: var(--color-brand-orange);
       box-shadow: 0 3px 0 var(--color-brand-brown);
       color: var(--color-brown-900);
