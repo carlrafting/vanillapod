@@ -1,4 +1,17 @@
 #!/bin/sh
+# Installs Deno for build environments that don't have it, such as Cloudflare
+# Workers Builds. The installer puts the binary in ~/.deno/bin, which is not on
+# PATH for the next command in the build, so link it into a directory that is.
 
 set -e
-curl -fsSL https://deno.land/install.sh | sh
+curl -fsSL https://deno.land/install.sh | sh -s -- -y
+
+bin="${DENO_INSTALL:-$HOME/.deno}/bin/deno"
+for dir in /usr/local/bin /usr/bin; do
+  if [ -w "$dir" ]; then
+    ln -sf "$bin" "$dir/deno"
+    break
+  fi
+done
+
+"$bin" --version

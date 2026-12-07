@@ -1,0 +1,11 @@
+{
+  // Deploys the built site (`deno task build` writes it to _site/) as static
+  // assets on Cloudflare Workers. `name` must match the Worker's name in the
+  // Cloudflare dashboard.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vanillapod",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./_site"
+  }
+}
