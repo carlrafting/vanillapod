@@ -7,5 +7,9 @@
   "compatibility_date": "2026-11-29",
   "assets": {
     "directory": "./_site"
-  }
+  },
+  // Workers Builds runs `wrangler preview` for branches other than the
+  // production branch, which requires this block. It can be empty: assets and
+  // compatibility settings stay at the top level.
+  "previews": {}
 }
