@@ -98,6 +98,11 @@
       opacity: 0.55;
       pointer-events: none;
     }
+    /* Indenting puts a nested list straight inside its list, not inside an
+       item, so the page's spacing between lists would split the outer one. */
+    :is(ul, ol) :is(ul, ol) {
+      margin-block: 0;
+    }
     > :first-child {
       margin-block-start: 0;
     }

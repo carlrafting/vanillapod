@@ -160,6 +160,13 @@ Deno.test("Rich text editor in Chromium", async (t) => {
       assertEquals(await enabled("outdent"), false);
       await btn("indent").click();
       assertEquals(await value(), "- a\n  - b\n- c\n\npara");
+      // No page margin splits the outer list around the nested one.
+      assertEquals(
+        await surface.locator("ul ul").evaluate((el) =>
+          getComputedStyle(el).marginBlockEnd
+        ),
+        "0px",
+      );
       assertEquals(await enabled("outdent"), true);
       await btn("outdent").click();
       assertEquals(await value(), "- a\n- b\n- c\n\npara");
