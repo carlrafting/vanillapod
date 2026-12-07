@@ -16,6 +16,15 @@ Deno.test("Rich text editor in Chromium", async (t) => {
       );
     await surface.waitFor();
 
+    await t.step(
+      "uses marked, or the built-in parser as a fallback",
+      async () => {
+        const parser = await page.locator("#rte-parser").innerText();
+        console.log(`parser in use: ${parser}`);
+        assertEquals(["built-in", "marked"].includes(parser), true);
+      },
+    );
+
     await t.step("renders the starting Markdown", async () => {
       assertEquals(
         await page.locator("rich-text-editor textarea").isVisible(),

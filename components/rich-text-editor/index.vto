@@ -46,6 +46,48 @@ usage: |
   The **Markdown** button swaps the editor for a text area with the source.
   Shortcuts: <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>B</kbd> bold, <kbd>I</kbd>
   italic, <kbd>K</kbd> link, <kbd>E</kbd> inline code.
+
+  ## Markdown parser and third-party code
+
+  The editor ships with its own small Markdown parser, so by default it **loads
+  no third-party code**. It covers the syntax above and escapes raw HTML, but it
+  is a compact implementation, not a full CommonMark one.
+
+  For broader and better tested parsing you can opt in to
+  [marked](https://marked.js.org) (MIT). `rich-text-editor-marked.js` imports a
+  pinned version of it from jsDelivr, so **using it makes the page depend on a
+  third party** (the CDN and the `marked` package). Nothing loads it unless you
+  import the file:
+
+  ```js
+  import { RichTextEditor } from "./rich-text-editor.js";
+  import { markedToHtml } from "./rich-text-editor-marked.js";
+
+  RichTextEditor.parser = markedToHtml; // before the editors connect
+  customElements.define(RichTextEditor.tagName, RichTextEditor);
+  ```
+
+  The adapter keeps the same safety rules as the built-in parser: raw HTML is
+  escaped, images become their alt text, and unsafe link addresses are removed.
+  It parses CommonMark rather than GitHub Flavored Markdown, because the editor
+  cannot edit tables.
+
+  To use the library but still work when it cannot load (offline, a blocked CDN),
+  import it dynamically and keep the built-in parser as the fallback:
+
+  ```js
+  try {
+    const { markedToHtml } = await import("./rich-text-editor-marked.js");
+    RichTextEditor.parser = markedToHtml;
+  } catch {
+    // keep the built-in parser
+  }
+  ```
+
+  Any function that turns Markdown into safe HTML can be assigned to
+  `RichTextEditor.parser`, so you can host `marked` yourself or use another
+  library. The editor trusts what the function returns, so it must escape raw
+  HTML and remove unsafe links.
 accessibility: |
   - The editor is a `role="textbox"` with `aria-multiline`, named by `label`.
   - The toolbar is a `role="toolbar"` with one tab stop. Arrow keys, <kbd>Home</kbd>
@@ -86,11 +128,22 @@ customProperties:
     > Switch to the Markdown view to see the source.
   </rich-text-editor>
   <p><button type="reset">Reset</button></p>
+  <p>Markdown parser: <strong id="rte-parser">built-in</strong></p>
   <pre><code id="rte-output" aria-live="off"></code></pre>
 </form>
 
 <script type="module">
   import { RichTextEditor } from "./rich-text-editor.js";
+
+  // The demo uses marked when it can load, and the built-in parser otherwise.
+  let parser = "built-in";
+  try {
+    const { markedToHtml } = await import("./rich-text-editor-marked.js");
+    RichTextEditor.parser = markedToHtml;
+    parser = "marked";
+  } catch {
+    // keep the built-in parser
+  }
 
   if (!customElements.get(RichTextEditor.tagName)) {
     customElements.define(RichTextEditor.tagName, RichTextEditor);
@@ -98,6 +151,7 @@ customProperties:
 
   const editor = document.querySelector("rich-text-editor");
   const output = document.getElementById("rte-output");
+  document.getElementById("rte-parser").textContent = parser;
   const show = () => (output.textContent = editor.value);
   editor.addEventListener("input", show);
   editor.form.addEventListener("reset", () => setTimeout(show));

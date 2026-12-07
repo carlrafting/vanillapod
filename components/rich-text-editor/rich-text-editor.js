@@ -9,6 +9,8 @@ function escapeHtml(text) {
   );
 }
 
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"' };
+
 /** Only links that cannot run script are kept. */
 function safeUrl(url) {
   const value = url.trim();
@@ -33,10 +35,15 @@ export function inlineToHtml(text) {
     )
     .replace(/(?: {2,}|\\)\n/g, () => keep("<br>"));
   out = escapeHtml(out)
-    .replace(/\[([^\]]+)\]\(([^)\s]*)\)/g, (_, label, url) => {
-      const href = safeUrl(url.replace(/&amp;/g, "&"));
-      return href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
-    })
+    .replace(
+      /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))*)\)/g,
+      (_, label, url) => {
+        const href = safeUrl(
+          url.replace(/&(amp|lt|gt|quot);/g, (_, n) => ENTITIES[n]),
+        );
+        return href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
+      },
+    )
     .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "<strong>$2</strong>")
     .replace(/(\*|_)(?=\S)(.+?)(?<=\S)\1/g, "<em>$2</em>")
     .replace(/\n/g, " ");
@@ -278,6 +285,15 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
   static get tagName() {
     return "rich-text-editor";
   }
+  /**
+   * Converts Markdown to HTML for the editing surface. The built-in parser is
+   * the default and has no dependencies. To use a library instead, assign
+   * another function before the editors connect, for example `markedToHtml`
+   * from `rich-text-editor-marked.js`. A replacement must return safe HTML:
+   * raw HTML in the source escaped and unsafe link addresses removed.
+   * @type {(markdown: string) => string}
+   */
+  static parser = markdownToHtml;
   static get observedAttributes() {
     return ["disabled", "readonly", "label", "placeholder"];
   }
@@ -317,7 +333,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
   }
   set value(markdown) {
     this.#markdown = String(markdown ?? "");
-    this.#surface.innerHTML = markdownToHtml(this.#markdown) || "<p><br></p>";
+    this.#surface.innerHTML = this.#toHtml(this.#markdown) || "<p><br></p>";
     this.#textarea.value = this.#markdown;
     this.#internals?.setFormValue(this.#markdown);
     this.#dirty = false;
@@ -344,7 +360,11 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
 
   /** The HTML of the rich view, for previews. */
   get html() {
-    return markdownToHtml(this.#markdown);
+    return this.#toHtml(this.#markdown);
+  }
+
+  #toHtml(markdown) {
+    return this.constructor.parser(markdown);
   }
 
   focus() {
@@ -464,7 +484,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     if (this.#source) {
       this.#textarea.value = this.#markdown;
     } else {
-      this.#surface.innerHTML = markdownToHtml(this.#textarea.value) ||
+      this.#surface.innerHTML = this.#toHtml(this.#textarea.value) ||
         "<p><br></p>";
       this.#markdown = this.#textarea.value;
     }
@@ -543,12 +563,11 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     const text = e.clipboardData?.getData("text/plain");
     if (text == null) return;
     e.preventDefault();
-    const multiline = /\n/.test(text.trim()) || BLOCK_START.test(text);
-    document.execCommand(
-      "insertHTML",
-      false,
-      multiline ? markdownToHtml(text) : inlineToHtml(text.trim()),
-    );
+    let html = this.#toHtml(text.trim());
+    // A single line pasted into a paragraph should not split it.
+    const single = html.match(/^<p>((?:(?!<\/?p>)[\s\S])*)<\/p>$/);
+    if (single) html = single[1];
+    document.execCommand("insertHTML", false, html);
   }
 
   /** The editor's top-level block holding the caret. */

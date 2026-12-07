@@ -63,6 +63,7 @@ export const paths: Record<string, string[]> = {
     "./rich-text-editor/styles.css",
     "./rich-text-editor/index.vto",
     "./rich-text-editor/rich-text-editor.js",
+    "./rich-text-editor/rich-text-editor-marked.js",
   ],
   spinner: [
     "./spinner/styles.css",

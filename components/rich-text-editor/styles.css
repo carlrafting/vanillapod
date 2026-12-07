@@ -80,13 +80,17 @@
   }
   .rte-source {
     display: block;
-    &[hidden] { display: none; }
+    &[hidden] {
+      display: none;
+    }
     resize: vertical;
     font-family: ui-monospace, monospace;
     font-size: 0.9em;
   }
   .rte-surface {
-    &[hidden] { display: none; }
+    &[hidden] {
+      display: none;
+    }
     &:empty::before,
     &:has(> p:only-child > br:only-child)::before {
       content: attr(data-placeholder);
