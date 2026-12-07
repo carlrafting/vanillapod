@@ -2,7 +2,7 @@
  * Escapes text for use in HTML content and double-quoted attributes.
  * @param {string} text
  */
-function escapeHtml(text) {
+export function escapeHtml(text) {
   return text.replace(
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
@@ -11,8 +11,12 @@ function escapeHtml(text) {
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"' };
 
-/** Only links that cannot run script are kept. */
-function safeUrl(url) {
+/**
+ * Returns the link address, trimmed, or "" when it could run script: only
+ * http, https, mailto, tel and relative addresses are kept.
+ * @param {string} url
+ */
+export function safeUrl(url) {
   const value = url.trim();
   return /^(https?:|mailto:|tel:|[/#.?]|[^:]*$)/i.test(value) ? value : "";
 }

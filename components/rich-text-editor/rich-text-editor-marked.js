@@ -1,4 +1,5 @@
 import { Marked } from "https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.esm.js";
+import { escapeHtml, safeUrl } from "./rich-text-editor.js";
 
 /**
  * Optional third-party Markdown parser for `<rich-text-editor>`, built on
@@ -21,13 +22,6 @@ import { Marked } from "https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.es
  * GitHub Flavored Markdown, because the editor cannot edit tables.
  */
 
-function escapeHtml(text) {
-  return text.replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
-  );
-}
-
 const marked = new Marked({
   gfm: false,
   renderer: {
@@ -35,9 +29,8 @@ const marked = new Marked({
     image: ({ text }) => escapeHtml(text),
     link({ href, tokens }) {
       const label = this.parser.parseInline(tokens);
-      return /^(https?:|mailto:|tel:|[/#.?]|[^:]*$)/i.test(href.trim())
-        ? `<a href="${escapeHtml(href)}">${label}</a>`
-        : label;
+      const url = safeUrl(href);
+      return url ? `<a href="${escapeHtml(url)}">${label}</a>` : label;
     },
   },
 });
