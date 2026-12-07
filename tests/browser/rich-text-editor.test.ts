@@ -127,6 +127,26 @@ Deno.test("Rich text editor in Chromium", async (t) => {
       assertEquals(await value(), "```\ncode\nmore\n```\n\nafter");
     });
 
+    await t.step("Enter on an empty list item leaves the list", async () => {
+      const enterTwice = async (item: number, text: string) => {
+        await surface.locator("li").nth(item).click();
+        await page.keyboard.press("End");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type(text);
+      };
+      await setValue("- a\n- b");
+      await enterTwice(1, "after");
+      assertEquals(await value(), "- a\n- b\n\nafter");
+      await setValue("1. a\n2. b\n3. c");
+      await enterTwice(0, "mid");
+      assertEquals(await value(), "1. a\n\nmid\n\n1. b\n2. c");
+      // A nested item moves out one level at a time.
+      await setValue("- a\n  - b\n- c");
+      await enterTwice(1, "x");
+      assertEquals(await value(), "- a\n  - b\n- x\n- c");
+    });
+
     await t.step("indent buttons nest and unnest list items", async () => {
       await setValue("- a\n- b\n- c\n\npara");
       const enabled = async (n: string) => {

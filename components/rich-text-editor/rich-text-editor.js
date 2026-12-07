@@ -579,7 +579,10 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     if (pre) {
       e.preventDefault();
       if (!this.#leaveCodeBlock(pre)) this.#insertNewline(pre);
-    } else if (e.inputType === "insertParagraph" && this.#leaveQuote()) {
+    } else if (
+      e.inputType === "insertParagraph" &&
+      (this.#leaveList() || this.#leaveQuote())
+    ) {
       e.preventDefault();
     } else {
       return;
@@ -658,6 +661,49 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     quote.after(line);
     if (!quote.firstChild) quote.remove();
     this.#caretInto(line);
+    return true;
+  }
+
+  /**
+   * Enter on an empty list item moves it out one level: a nested item becomes
+   * an item of the list above, and a top-level item becomes a paragraph after
+   * the list. Chrome does this itself, but Safari on iOS keeps adding bullets.
+   * Items after the empty one stay in a list of their own.
+   */
+  #leaveList() {
+    const item = this.#closest("li");
+    if (!item || !getSelection().isCollapsed) return false;
+    if (item.textContent.trim() || item.querySelector("ul, ol")) return false;
+    const list = item.parentElement;
+    const following = [...list.children].slice(
+      [...list.children].indexOf(item) + 1,
+    );
+    const rest = following.length ? list.cloneNode(false) : null;
+    rest?.append(...following);
+    const parent = list.parentElement;
+    let target = item;
+    if (parent.localName === "li" && this.#surface.contains(parent)) {
+      // Nested inside an item: the empty item follows that item.
+      parent.after(item);
+      if (rest) item.append(rest);
+    } else if (parent.localName === "ul" || parent.localName === "ol") {
+      // Nested straight inside a list, as a browser indent leaves it.
+      list.after(item);
+      if (rest) item.after(rest);
+    } else {
+      target = document.createElement("p");
+      list.after(target);
+      item.remove();
+      if (rest) target.after(rest);
+    }
+    if (!list.children.length) list.remove();
+    target.replaceChildren(
+      document.createElement("br"),
+      ...[
+        ...target.children,
+      ].filter((c) => c.localName === "ul" || c.localName === "ol"),
+    );
+    this.#caretInto(target);
     return true;
   }
 
