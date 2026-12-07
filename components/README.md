@@ -86,6 +86,13 @@ to the local `dom/` package, and the site layout (`document.vto`) adds an import
 map that resolves it to `/dom/main.js` in the browser. They need `dom/` to be
 served at `/dom/`.
 
+`rich-text-editor` has an optional third-party dependency. By default it uses
+its own built-in Markdown parser and loads nothing external.
+`rich-text-editor-marked.js` is an opt-in adapter that imports a pinned
+[marked](https://marked.js.org) from jsDelivr, for broader and better tested
+Markdown parsing. A component's documentation page must say so whenever a file
+imports third-party code, and the component must keep working without it.
+
 ## Documentation pages
 
 Each component's `index.vto` is its documentation page on the site. The
