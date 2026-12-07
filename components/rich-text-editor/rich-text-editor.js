@@ -176,26 +176,41 @@ const BLOCKS = new Set([
   "hr",
 ]);
 
-function listToMarkdown(list, depth) {
+function listToMarkdown(list, indent = "") {
   const ordered = list.localName === "ol";
   let n = 0;
+  let childIndent = indent + "  ";
   const out = [];
   for (const item of list.children) {
+    // Browsers put the list made by an indent straight inside the list, as a
+    // sibling of the item it belongs to, instead of inside that item.
+    if (item.localName === "ul" || item.localName === "ol") {
+      out.push(listToMarkdown(item, childIndent));
+      continue;
+    }
     if (item.localName !== "li") continue;
     const nested = [];
     const own = [];
     for (const child of item.childNodes) {
       if (child.localName === "ul" || child.localName === "ol") {
-        nested.push(listToMarkdown(child, depth + 1));
+        nested.push(item);
       } else own.push(inlineToMarkdown(child));
     }
     const marker = ordered ? `${++n}.` : "-";
-    out.push(
-      `${"  ".repeat(depth)}${marker} ${
-        own.join("").trim().replace(/ {2}\n/g, "  \n" + "  ".repeat(depth + 1))
-      }`,
-      ...nested,
-    );
+    // A nested list lines up with the text of its item, which Markdown needs
+    // to see the nesting: three spaces under "1.", two under "-".
+    childIndent = indent + " ".repeat(marker.length + 1);
+    const text = own.join("").trim();
+    if (text || !nested.length) {
+      out.push(
+        `${indent}${marker} ${text.replace(/ {2}\n/g, "  \n" + childIndent)}`,
+      );
+    }
+    for (const child of item.children) {
+      if (child.localName === "ul" || child.localName === "ol") {
+        out.push(listToMarkdown(child, childIndent));
+      }
+    }
   }
   return out.join("\n");
 }
@@ -222,7 +237,7 @@ export function htmlToMarkdown(root) {
     }
     flush();
     if (tag === "hr") blocks.push("---");
-    else if (tag === "ul" || tag === "ol") blocks.push(listToMarkdown(node, 0));
+    else if (tag === "ul" || tag === "ol") blocks.push(listToMarkdown(node));
     else if (tag === "pre") {
       blocks.push("```\n" + node.textContent.replace(/\n$/, "") + "\n```");
     } else if (tag === "blockquote") {
@@ -260,6 +275,8 @@ const TOOLS = [
   { name: "ol", label: "Numbered list", text: "1. List" },
   { name: "quote", label: "Quote", text: "“ ”" },
   { name: "pre", label: "Code block", text: "{ }" },
+  { name: "outdent", label: "Outdent list item", text: "←", action: true },
+  { name: "indent", label: "Indent list item", text: "→", action: true },
 ];
 
 const SHORTCUTS = {
@@ -396,7 +413,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
         ? `${tool.label} (Ctrl+${tool.key.toUpperCase()})`
         : tool.label;
       button.setAttribute("aria-label", tool.label);
-      button.setAttribute("aria-pressed", "false");
+      if (!tool.action) button.setAttribute("aria-pressed", "false");
       button.tabIndex = -1;
       toolbar.append(button);
     }
@@ -460,6 +477,10 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     this.#textarea.disabled = disabled;
     for (const b of this.#toolbar.querySelectorAll("button")) {
       b.disabled = !editable && b !== this.#modeButton || disabled;
+    }
+    for (const t of ["indent", "outdent"]) {
+      const b = this.#toolbar.querySelector(`[data-tool=${t}]`);
+      if (b && editable) b.disabled = !this.#canMove(t);
     }
     const label = this.getAttribute("label") ?? "Content";
     this.#surface.setAttribute("aria-label", label);
@@ -526,6 +547,14 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     } else if (mod && e.key.toLowerCase() === "e") {
       e.preventDefault();
       this.#run("code");
+    } else if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // Only inside a list, and only when it can move: otherwise Tab keeps
+      // moving focus, so the editor is never a keyboard trap.
+      const tool = e.shiftKey ? "outdent" : "indent";
+      if (this.#canMove(tool)) {
+        e.preventDefault();
+        this.#run(tool);
+      }
     } else if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault();
       document.execCommand("insertLineBreak");
@@ -679,7 +708,26 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     return found && this.#surface.contains(found) ? found : null;
   }
 
+  /**
+   * Whether the list item holding the caret can be indented (it follows
+   * another item, which becomes its parent) or outdented (it is nested).
+   */
+  #canMove(tool) {
+    const item = this.#closest("li");
+    if (!item) return false;
+    if (tool === "outdent") {
+      return !!item.parentElement.parentElement?.closest("ul, ol") &&
+        this.#surface.contains(
+          item.parentElement.parentElement.closest("ul, ol"),
+        );
+    }
+    return !!item.previousElementSibling;
+  }
+
   #run(tool) {
+    if ((tool === "indent" || tool === "outdent") && !this.#canMove(tool)) {
+      return;
+    }
     this.#surface.focus();
     const exec = (...args) => document.execCommand(...args);
     switch (tool) {
@@ -688,6 +736,10 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
         break;
       case "italic":
         exec("italic");
+        break;
+      case "indent":
+      case "outdent":
+        exec(tool);
         break;
       case "ul":
         exec("insertUnorderedList");
@@ -785,7 +837,10 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
       pre: this.#closest("pre"),
     };
     for (const b of this.#toolbar.querySelectorAll("button[data-tool]")) {
-      b.setAttribute("aria-pressed", String(!!active[b.dataset.tool]));
+      const tool = b.dataset.tool;
+      if (tool === "indent" || tool === "outdent") {
+        b.disabled = !this.#canMove(tool) || this.disabled || this.readOnly;
+      } else b.setAttribute("aria-pressed", String(!!active[tool]));
     }
   }
 }

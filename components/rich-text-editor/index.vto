@@ -95,6 +95,10 @@ accessibility: |
     `aria-pressed`.
   - The Markdown view is a plain text area, for anyone who prefers to write
     the syntax directly.
+  - The indent and outdent buttons nest list items under the item above, and
+    are disabled when the caret is not in an item that can move. In a list,
+    <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> do the same, and move
+    focus on as normal where they cannot, so the editor is not a keyboard trap.
   - Links are added with a browser prompt, which works with a keyboard and a
     screen reader.
 customProperties:

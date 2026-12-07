@@ -127,6 +127,50 @@ Deno.test("Rich text editor in Chromium", async (t) => {
       assertEquals(await value(), "```\ncode\nmore\n```\n\nafter");
     });
 
+    await t.step("indent buttons nest and unnest list items", async () => {
+      await setValue("- a\n- b\n- c\n\npara");
+      const enabled = async (n: string) => {
+        await page.waitForTimeout(100); // selectionchange is asynchronous
+        return btn(n).isEnabled();
+      };
+      const btn = (n: string) =>
+        page.locator(`rich-text-editor button[data-tool=${n}]`);
+      await surface.locator("li").nth(1).click();
+      assertEquals(await enabled("indent"), true);
+      assertEquals(await enabled("outdent"), false);
+      await btn("indent").click();
+      assertEquals(await value(), "- a\n  - b\n- c\n\npara");
+      assertEquals(await enabled("outdent"), true);
+      await btn("outdent").click();
+      assertEquals(await value(), "- a\n- b\n- c\n\npara");
+      // The first item has nothing to nest under; paragraphs are not lists.
+      await surface.locator("li").first().click();
+      assertEquals(await enabled("indent"), false);
+      await surface.locator("p").click();
+      assertEquals(await enabled("indent"), false);
+      assertEquals(await enabled("outdent"), false);
+    });
+
+    await t.step("Tab nests, and only traps focus when it can", async () => {
+      await setValue("1. a\n2. b\n\npara");
+      await surface.locator("li").nth(1).click();
+      await page.keyboard.press("Tab");
+      assertEquals(
+        await value(),
+        "1. a\n   - b\n\npara".replace("- b", "1. b"),
+      );
+      await page.keyboard.press("Shift+Tab");
+      assertEquals(await value(), "1. a\n2. b\n\npara");
+      // Cannot outdent a top-level item: Tab keys move focus out instead.
+      await page.keyboard.press("Shift+Tab");
+      assertEquals(
+        await page.evaluate(() =>
+          !!document.activeElement?.closest("[contenteditable=true]")
+        ),
+        false,
+      );
+    });
+
     await t.step("submits the Markdown with the form", async () => {
       await setValue("plain **bold**");
       const data = await page.evaluate(() =>

@@ -26,6 +26,13 @@ Deno.test("built-in: keeps parentheses inside link addresses", () => {
 });
 
 for (const [name, parse] of Object.entries(parsers)) {
+  Deno.test(`${name}: nests lists under bullets and numbers`, () => {
+    // The editor writes this, so both parsers must read it back as nesting.
+    const html = parse("1. a\n   1. b\n2. c\n\n- x\n  - y");
+    assertEquals(html.match(/<ol>/g)?.length, 2, html);
+    assertEquals(html.match(/<ul>/g)?.length, 2, html);
+  });
+
   Deno.test(`${name}: fenced code is not interpreted`, () => {
     const html = parse("```\n<b>*x*</b>\n```");
     assert(html.includes("&lt;b&gt;*x*&lt;/b&gt;"), html);
