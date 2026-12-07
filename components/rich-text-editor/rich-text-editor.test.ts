@@ -131,3 +131,9 @@ for (const [name, parse] of Object.entries(parsers)) {
     assertEquals(parse(""), "");
   });
 }
+
+Deno.test("marked and built-in parsers agree on a code block's text", () => {
+  const md = "```\ncode\n```";
+  assertEquals(markedToHtml(md), "<pre><code>code</code></pre>");
+  assertEquals(markdownToHtml(md), "<pre><code>code</code></pre>");
+});

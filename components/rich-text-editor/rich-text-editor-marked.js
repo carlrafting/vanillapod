@@ -49,5 +49,10 @@ const marked = new Marked({
  * @returns {string}
  */
 export function markedToHtml(markdown) {
-  return marked.parse(markdown, { async: false }).trim().replace(/>\n</g, "><");
+  return marked.parse(markdown, { async: false })
+    .trim()
+    .replace(/>\n</g, "><")
+    // marked ends a code block's text with a newline, which would show as an
+    // extra empty line in the editor.
+    .replace(/\n<\/code><\/pre>/g, "</code></pre>");
 }

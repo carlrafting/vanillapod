@@ -69,7 +69,66 @@ Deno.test("Rich text editor in Chromium", async (t) => {
       assertEquals(await value(), "plain **bold**");
     });
 
+    const html = () => surface.innerHTML();
+    const setValue = (markdown: string) =>
+      page.evaluate((md) => {
+        // deno-lint-ignore no-explicit-any
+        (document.querySelector("rich-text-editor") as any).value = md;
+      }, markdown);
+
+    await t.step("Enter on an empty line leaves a block quote", async () => {
+      await setValue("para\n\n> quoted");
+      await surface.locator("blockquote").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("after");
+      assertEquals(
+        await html(),
+        "<p>para</p><blockquote><p>quoted</p></blockquote><p>after</p>",
+      );
+      assertEquals(await value(), "para\n\n> quoted\n\nafter");
+    });
+
+    await t.step("Enter on an empty middle line splits the quote", async () => {
+      await setValue("> one\n>\n> two");
+      await surface.locator("blockquote p").first().click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("mid");
+      assertEquals(await value(), "> one\n\nmid\n\n> two");
+    });
+
+    await t.step("a quote made with the toolbar can be left too", async () => {
+      await setValue("");
+      await surface.click();
+      await page.keyboard.type("quoted");
+      await page.click("[data-tool=quote]");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("after");
+      assertEquals(
+        await surface.locator("blockquote", { hasText: "after" }).count(),
+        0,
+      );
+      assertEquals(await value(), "> quoted\n\nafter");
+    });
+
+    await t.step("a second Enter leaves a code block", async () => {
+      await setValue("```\ncode\n```");
+      await surface.locator("pre").click();
+      await page.keyboard.press("Control+End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("more");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("after");
+      assertEquals(await value(), "```\ncode\nmore\n```\n\nafter");
+    });
+
     await t.step("submits the Markdown with the form", async () => {
+      await setValue("plain **bold**");
       const data = await page.evaluate(() =>
         new FormData(document.querySelector("#rte-demo") as HTMLFormElement)
           .get("body")

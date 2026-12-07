@@ -434,6 +434,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     toolbar.addEventListener("mousedown", (e) => {
       if (e.target.closest("button")) e.preventDefault();
     });
+    surface.addEventListener("beforeinput", (e) => this.#onBeforeInput(e));
     surface.addEventListener("input", (e) => this.#onInput(e));
     surface.addEventListener("keydown", (e) => this.#onKeydown(e));
     surface.addEventListener("paste", (e) => this.#onPaste(e));
@@ -525,16 +526,110 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     } else if (mod && e.key.toLowerCase() === "e") {
       e.preventDefault();
       this.#run("code");
-    } else if (
-      e.key === "Enter" && !mod && !e.shiftKey && this.#closest("pre")
-    ) {
-      // A new line inside a code block, not a new block.
-      e.preventDefault();
-      document.execCommand("insertText", false, "\n");
     } else if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault();
       document.execCommand("insertLineBreak");
     }
+  }
+
+  /**
+   * Enter, as `insertParagraph`, which soft keyboards send reliably where they
+   * may not send a usable `keydown`. Browsers keep adding lines inside a block
+   * quote or code block, which is hard to escape on a touch screen, so an
+   * Enter on an empty quote line, or a second Enter at the end of a code
+   * block, leaves the block.
+   */
+  #onBeforeInput(e) {
+    // Chrome reports Enter inside a code block as insertLineBreak.
+    if (
+      e.inputType !== "insertParagraph" && e.inputType !== "insertLineBreak"
+    ) {
+      return;
+    }
+    const pre = this.#closest("pre");
+    if (pre) {
+      e.preventDefault();
+      if (!this.#leaveCodeBlock(pre)) this.#insertNewline(pre);
+    } else if (e.inputType === "insertParagraph" && this.#leaveQuote()) {
+      e.preventDefault();
+    } else {
+      return;
+    }
+    this.#read();
+  }
+
+  /** Moves the caret into a new empty paragraph after `block`. */
+  #caretInto(paragraph) {
+    const range = document.createRange();
+    range.setStart(paragraph, 0);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  }
+
+  /**
+   * Inserts a newline character at the caret. Done by hand because
+   * `execCommand("insertText")` does nothing when called from `beforeinput`.
+   */
+  #insertNewline(pre) {
+    const selection = getSelection();
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const after = document.createRange();
+    after.setStart(range.endContainer, range.endOffset);
+    after.setEnd(pre, pre.childNodes.length);
+    const atEnd = after.toString() === "";
+    const newline = document.createTextNode("\n");
+    range.insertNode(newline);
+    // A newline at the very end of a block shows no new line, and the caret
+    // would stay on the previous one. Follow it with a line break, which adds
+    // nothing to the code's text.
+    if (atEnd) newline.after(document.createElement("br"));
+    const caret = document.createRange();
+    caret.setStartAfter(newline);
+    selection.removeAllRanges();
+    selection.addRange(caret);
+  }
+
+  /** A second Enter at the end of a code block ends it. */
+  #leaveCodeBlock(pre) {
+    const selection = getSelection();
+    if (!selection.isCollapsed || !/\n$/.test(pre.textContent)) return false;
+    const rest = document.createRange();
+    rest.setStart(selection.anchorNode, selection.anchorOffset);
+    rest.setEnd(pre, pre.childNodes.length);
+    if (rest.toString() !== "") return false;
+    // Drop the newline, and the line break that kept it visible.
+    for (const br of pre.querySelectorAll("br")) br.remove();
+    let text = pre;
+    while (text.lastChild) text = text.lastChild;
+    if (text.nodeType === 3) text.nodeValue = text.nodeValue.replace(/\n$/, "");
+    const paragraph = document.createElement("p");
+    paragraph.append(document.createElement("br"));
+    pre.after(paragraph);
+    this.#caretInto(paragraph);
+    return true;
+  }
+
+  /** Enter on an empty line in a block quote moves that line out of it. */
+  #leaveQuote() {
+    const quote = this.#closest("blockquote");
+    const selection = getSelection();
+    if (!quote || !selection.isCollapsed) return false;
+    let line = selection.anchorNode;
+    while (line && line.parentNode !== quote) line = line.parentNode;
+    if (!line || line.nodeType !== 1 || line.textContent.trim()) return false;
+    // Whatever follows the line stays in a quote of its own.
+    if (line.nextSibling) {
+      const rest = quote.cloneNode(false);
+      rest.append(
+        ...[...quote.childNodes].slice([...quote.childNodes].indexOf(line) + 1),
+      );
+      quote.after(rest);
+    }
+    quote.after(line);
+    if (!quote.firstChild) quote.remove();
+    this.#caretInto(line);
+    return true;
   }
 
   #onInput(e) {
@@ -610,8 +705,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
         );
         break;
       case "quote":
-        if (this.#closest("blockquote")) exec("outdent");
-        else exec("formatBlock", false, "blockquote");
+        this.#toggleQuote();
         break;
       case "code":
         this.#toggleCode();
@@ -622,6 +716,31 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     }
     this.#read();
     this.#syncToolbar();
+  }
+
+  /**
+   * Wraps the block holding the caret in a quote, or unwraps the quote it is
+   * in. Done by hand, not with `formatBlock`, so a quote always holds
+   * paragraphs, as one parsed from Markdown does.
+   */
+  #toggleQuote() {
+    const selection = getSelection();
+    const { anchorNode, anchorOffset } = selection;
+    const quote = this.#closest("blockquote");
+    if (quote) {
+      quote.replaceWith(...quote.childNodes);
+    } else {
+      const block = this.#block();
+      if (!block) return;
+      const wrapper = document.createElement("blockquote");
+      block.replaceWith(wrapper);
+      wrapper.append(block);
+    }
+    // Moving nodes drops the caret, so put it back where it was.
+    const range = document.createRange();
+    range.setStart(anchorNode, anchorOffset);
+    selection.removeAllRanges();
+    selection.addRange(range);
   }
 
   #toggleCode() {
