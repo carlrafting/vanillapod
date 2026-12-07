@@ -51,6 +51,8 @@ export function inlineToHtml(text) {
     .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "<strong>$2</strong>")
     .replace(/(\*|_)(?=\S)(.+?)(?<=\S)\1/g, "<em>$2</em>")
     .replace(/\n/g, " ");
+  // NUL marks the placeholders because it cannot appear in typed text.
+  // deno-lint-ignore no-control-regex
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[i]);
 }
 
@@ -180,6 +182,24 @@ const BLOCKS = new Set([
   "hr",
 ]);
 
+/** Whether `node` is a bulleted or numbered list. */
+function isList(node) {
+  return node?.localName === "ul" || node?.localName === "ol";
+}
+
+/**
+ * Moves everything after `child` into an empty copy of `container`, and
+ * returns that copy, or null when nothing follows `child`.
+ */
+function splitAfter(container, child) {
+  const following = [];
+  for (let n = child.nextSibling; n; n = n.nextSibling) following.push(n);
+  if (!following.length) return null;
+  const rest = container.cloneNode(false);
+  rest.append(...following);
+  return rest;
+}
+
 function listToMarkdown(list, indent = "") {
   const ordered = list.localName === "ol";
   let n = 0;
@@ -188,18 +208,14 @@ function listToMarkdown(list, indent = "") {
   for (const item of list.children) {
     // Browsers put the list made by an indent straight inside the list, as a
     // sibling of the item it belongs to, instead of inside that item.
-    if (item.localName === "ul" || item.localName === "ol") {
+    if (isList(item)) {
       out.push(listToMarkdown(item, childIndent));
       continue;
     }
     if (item.localName !== "li") continue;
-    const nested = [];
-    const own = [];
-    for (const child of item.childNodes) {
-      if (child.localName === "ul" || child.localName === "ol") {
-        nested.push(item);
-      } else own.push(inlineToMarkdown(child));
-    }
+    const nested = [...item.children].filter(isList);
+    const own = [...item.childNodes].filter((c) => !isList(c))
+      .map(inlineToMarkdown);
     const marker = ordered ? `${++n}.` : "-";
     // A nested list lines up with the text of its item, which Markdown needs
     // to see the nesting: three spaces under "1.", two under "-".
@@ -210,11 +226,7 @@ function listToMarkdown(list, indent = "") {
         `${indent}${marker} ${text.replace(/ {2}\n/g, "  \n" + childIndent)}`,
       );
     }
-    for (const child of item.children) {
-      if (child.localName === "ul" || child.localName === "ol") {
-        out.push(listToMarkdown(child, childIndent));
-      }
-    }
+    for (const child of nested) out.push(listToMarkdown(child, childIndent));
   }
   return out.join("\n");
 }
@@ -241,7 +253,7 @@ export function htmlToMarkdown(root) {
     }
     flush();
     if (tag === "hr") blocks.push("---");
-    else if (tag === "ul" || tag === "ol") blocks.push(listToMarkdown(node));
+    else if (isList(node)) blocks.push(listToMarkdown(node));
     else if (tag === "pre") {
       blocks.push("```\n" + node.textContent.replace(/\n$/, "") + "\n```");
     } else if (tag === "blockquote") {
@@ -594,10 +606,10 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     this.#read();
   }
 
-  /** Moves the caret into a new empty paragraph after `block`. */
-  #caretInto(paragraph) {
+  /** Puts a collapsed caret at `offset` in `node`: by default, its start. */
+  #caretAt(node, offset = 0) {
     const range = document.createRange();
-    range.setStart(paragraph, 0);
+    range.setStart(node, offset);
     getSelection().removeAllRanges();
     getSelection().addRange(range);
   }
@@ -642,7 +654,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     const paragraph = document.createElement("p");
     paragraph.append(document.createElement("br"));
     pre.after(paragraph);
-    this.#caretInto(paragraph);
+    this.#caretAt(paragraph);
     return true;
   }
 
@@ -655,16 +667,11 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     while (line && line.parentNode !== quote) line = line.parentNode;
     if (!line || line.nodeType !== 1 || line.textContent.trim()) return false;
     // Whatever follows the line stays in a quote of its own.
-    if (line.nextSibling) {
-      const rest = quote.cloneNode(false);
-      rest.append(
-        ...[...quote.childNodes].slice([...quote.childNodes].indexOf(line) + 1),
-      );
-      quote.after(rest);
-    }
+    const rest = splitAfter(quote, line);
+    if (rest) quote.after(rest);
     quote.after(line);
     if (!quote.firstChild) quote.remove();
-    this.#caretInto(line);
+    this.#caretAt(line);
     return true;
   }
 
@@ -679,18 +686,14 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     if (!item || !getSelection().isCollapsed) return false;
     if (item.textContent.trim() || item.querySelector("ul, ol")) return false;
     const list = item.parentElement;
-    const following = [...list.children].slice(
-      [...list.children].indexOf(item) + 1,
-    );
-    const rest = following.length ? list.cloneNode(false) : null;
-    rest?.append(...following);
+    const rest = splitAfter(list, item);
     const parent = list.parentElement;
     let target = item;
     if (parent.localName === "li" && this.#surface.contains(parent)) {
       // Nested inside an item: the empty item follows that item.
       parent.after(item);
       if (rest) item.append(rest);
-    } else if (parent.localName === "ul" || parent.localName === "ol") {
+    } else if (isList(parent)) {
       // Nested straight inside a list, as a browser indent leaves it.
       list.after(item);
       if (rest) item.after(rest);
@@ -703,11 +706,9 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     if (!list.children.length) list.remove();
     target.replaceChildren(
       document.createElement("br"),
-      ...[
-        ...target.children,
-      ].filter((c) => c.localName === "ul" || c.localName === "ol"),
+      ...[...target.children].filter(isList),
     );
-    this.#caretInto(target);
+    this.#caretAt(target);
     return true;
   }
 
@@ -726,10 +727,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     const tool = SHORTCUTS[marker];
     if (!tool || (tool === "h2" && marker.length > 3)) return;
     block.replaceChildren(document.createElement("br"));
-    const range = document.createRange();
-    range.setStart(block, 0);
-    getSelection().removeAllRanges();
-    getSelection().addRange(range);
+    this.#caretAt(block);
     this.#run(tool);
   }
 
@@ -766,10 +764,8 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     const item = this.#closest("li");
     if (!item) return false;
     if (tool === "outdent") {
-      return !!item.parentElement.parentElement?.closest("ul, ol") &&
-        this.#surface.contains(
-          item.parentElement.parentElement.closest("ul, ol"),
-        );
+      const outer = item.parentElement.parentElement?.closest("ul, ol");
+      return !!outer && this.#surface.contains(outer);
     }
     return !!item.previousElementSibling;
   }
@@ -826,8 +822,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
    * paragraphs, as one parsed from Markdown does.
    */
   #toggleQuote() {
-    const selection = getSelection();
-    const { anchorNode, anchorOffset } = selection;
+    const { anchorNode, anchorOffset } = getSelection();
     const quote = this.#closest("blockquote");
     if (quote) {
       quote.replaceWith(...quote.childNodes);
@@ -839,10 +834,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
       wrapper.append(block);
     }
     // Moving nodes drops the caret, so put it back where it was.
-    const range = document.createRange();
-    range.setStart(anchorNode, anchorOffset);
-    selection.removeAllRanges();
-    selection.addRange(range);
+    this.#caretAt(anchorNode, anchorOffset);
   }
 
   #toggleCode() {
@@ -866,8 +858,9 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
       existing?.getAttribute("href") ?? "https://",
     );
     if (url === null) return;
-    if (!url.trim() || !safeUrl(url)) document.execCommand("unlink");
-    else document.execCommand("createLink", false, safeUrl(url));
+    const href = safeUrl(url);
+    if (href) document.execCommand("createLink", false, href);
+    else document.execCommand("unlink");
   }
 
   #syncToolbar() {
