@@ -1,0 +1,105 @@
+---
+title: "Rich Text Editor"
+description: "A WYSIWYG editor with a formatting toolbar whose value is Markdown, with a source view."
+tags: [form, editor, accessibility, javascript]
+usage: |
+  `<rich-text-editor>` is a custom element. Register it once, then use it in your
+  markup:
+
+  ```js
+  import { RichTextEditor } from "./rich-text-editor.js";
+
+  customElements.define(RichTextEditor.tagName, RichTextEditor);
+  ```
+
+  ```html
+  <rich-text-editor name="body" label="Message">
+    Some **Markdown** to start with.
+  </rich-text-editor>
+  ```
+
+  The starting Markdown comes from the `value` attribute, or else from the
+  element's own text. The element takes part in forms: a `name` submits the
+  Markdown with the form, and a form reset restores the starting value.
+
+  Attributes:
+
+  - `name`: the field name used when the form is submitted.
+  - `value`: the starting Markdown.
+  - `label`: the accessible name of the editor, "Content" by default.
+  - `placeholder`: text shown while the editor is empty.
+  - `disabled`, `readonly`: as on a native field.
+
+  Properties and events:
+
+  - `value` reads or sets the Markdown. `html` returns it rendered as HTML.
+  - `input` fires on every edit, and `change` when the editor loses focus after
+    an edit.
+
+  Supported Markdown: headings (`#`, `##`, `###`), **bold**, *italic*, `code`,
+  links, block quotes, fenced code blocks, horizontal rules and nested bulleted
+  and numbered lists. Typing `# `, `- `, `1. ` or `> ` at the start of a line
+  formats it as you type, and pasted text is read as Markdown. Other formatting
+  is dropped, and raw HTML is never kept or executed. Link addresses must be
+  `http`, `https`, `mailto`, `tel` or relative.
+
+  The **Markdown** button swaps the editor for a text area with the source.
+  Shortcuts: <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>B</kbd> bold, <kbd>I</kbd>
+  italic, <kbd>K</kbd> link, <kbd>E</kbd> inline code.
+accessibility: |
+  - The editor is a `role="textbox"` with `aria-multiline`, named by `label`.
+  - The toolbar is a `role="toolbar"` with one tab stop. Arrow keys, <kbd>Home</kbd>
+    and <kbd>End</kbd> move between its buttons, and each toggle reports
+    `aria-pressed`.
+  - The Markdown view is a plain text area, for anyone who prefers to write
+    the syntax directly.
+  - Links are added with a browser prompt, which works with a keyboard and a
+    screen reader.
+customProperties:
+  "--rte-border": "Color of the border and the toolbar divider."
+  "--rte-radius": "Corner radius."
+  "--rte-background": "Background of the editor."
+  "--rte-color": "Text color."
+  "--rte-focus": "Color of the focus outline."
+  "--rte-padding": "Padding around the text."
+  "--rte-min-height": "Minimum height of the writing area."
+  "--rte-max-height": "Height after which the writing area scrolls."
+  "--rte-toolbar-gap": "Space between toolbar buttons."
+  "--rte-toolbar-padding": "Padding of the toolbar."
+  "--rte-pressed": "Background of a toolbar button that is on."
+  "--rte-code-background": "Background of inline code and code blocks."
+  "--rte-link": "Color of links."
+---
+
+<link rel="stylesheet" href="./styles.css" media="screen">
+
+<form id="rte-demo" class="stack">
+  <rich-text-editor name="body" label="Message" placeholder="Write something…">
+    # Hello
+
+    Edit this with the toolbar, or type **Markdown** such as `- ` at the start
+    of a line.
+
+    - Bold, *italic* and `code`
+    - [Links](https://example.com)
+
+    > Switch to the Markdown view to see the source.
+  </rich-text-editor>
+  <p><button type="reset">Reset</button></p>
+  <pre><code id="rte-output" aria-live="off"></code></pre>
+</form>
+
+<script type="module">
+  import { RichTextEditor } from "./rich-text-editor.js";
+
+  if (!customElements.get(RichTextEditor.tagName)) {
+    customElements.define(RichTextEditor.tagName, RichTextEditor);
+  }
+
+  const editor = document.querySelector("rich-text-editor");
+  const output = document.getElementById("rte-output");
+  const show = () => (output.textContent = editor.value);
+  editor.addEventListener("input", show);
+  editor.form.addEventListener("reset", () => setTimeout(show));
+  show();
+</script>

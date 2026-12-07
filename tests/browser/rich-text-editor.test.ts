@@ -1,0 +1,74 @@
+import { assertEquals, assertStringIncludes } from "@std/assert";
+import { chromium } from "playwright";
+import { baseURL, startServer } from "./helpers.ts";
+
+Deno.test("Rich text editor in Chromium", async (t) => {
+  const server = await startServer();
+  const browser = await chromium.launch({ channel: "chromium" });
+
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${baseURL}/components/rich-text-editor/`);
+    const surface = page.locator("rich-text-editor [role=textbox]");
+    const value = () =>
+      page.evaluate(() =>
+        (document.querySelector("rich-text-editor") as any).value
+      );
+    await surface.waitFor();
+
+    await t.step("renders the starting Markdown", async () => {
+      assertEquals(
+        await page.locator("rich-text-editor textarea").isVisible(),
+        false,
+      );
+      assertEquals(await surface.locator("h1").innerText(), "Hello");
+      assertEquals(await surface.locator("ul li").count(), 2);
+      assertEquals(await surface.locator("blockquote").count(), 1);
+      assertStringIncludes(await value(), "# Hello");
+    });
+
+    await t.step("the toolbar formats the selection", async () => {
+      await surface.locator("p").first().click({ clickCount: 3 });
+      await page.click("[data-tool=bold]");
+      assertEquals(
+        await page.getAttribute("[data-tool=bold]", "aria-pressed"),
+        "true",
+      );
+      assertStringIncludes(await value(), "**Edit this");
+    });
+
+    await t.step("typing Markdown shortcuts formats the block", async () => {
+      await page.evaluate(() => {
+        (document.querySelector("rich-text-editor") as any).value = "";
+      });
+      await surface.click();
+      await page.keyboard.type("## Title");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("- one");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("two");
+      assertEquals(await value(), "## Title\n\n- one\n- two");
+    });
+
+    await t.step("the Markdown view edits the source", async () => {
+      await page.click(".rte-mode");
+      const source = page.locator("rich-text-editor textarea");
+      assertEquals(await source.inputValue(), "## Title\n\n- one\n- two");
+      await source.fill("plain **bold**");
+      await page.click(".rte-mode");
+      assertEquals(await surface.locator("strong").innerText(), "bold");
+      assertEquals(await value(), "plain **bold**");
+    });
+
+    await t.step("submits the Markdown with the form", async () => {
+      const data = await page.evaluate(() =>
+        new FormData(document.querySelector("#rte-demo") as HTMLFormElement)
+          .get("body")
+      );
+      assertEquals(data, "plain **bold**");
+    });
+  } finally {
+    await browser.close();
+    await server?.kill();
+  }
+});

@@ -1,0 +1,663 @@
+/**
+ * Escapes text for use in HTML content and double-quoted attributes.
+ * @param {string} text
+ */
+function escapeHtml(text) {
+  return text.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+  );
+}
+
+/** Only links that cannot run script are kept. */
+function safeUrl(url) {
+  const value = url.trim();
+  return /^(https?:|mailto:|tel:|[/#.?]|[^:]*$)/i.test(value) ? value : "";
+}
+
+/**
+ * Converts inline Markdown (code, links, bold, italic, line breaks) to HTML.
+ * Everything else in the text is escaped, so the result is safe to insert.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function inlineToHtml(text) {
+  const stash = [];
+  const keep = (html) => `\u0000${stash.push(html) - 1}\u0000`;
+  let out = text
+    .replace(/\\([\\`*_{}\[\]()#+\-.!>~|])/g, (_, c) => keep(escapeHtml(c)))
+    .replace(
+      /`([^`]+)`/g,
+      (_, code) => keep(`<code>${escapeHtml(code)}</code>`),
+    )
+    .replace(/(?: {2,}|\\)\n/g, () => keep("<br>"));
+  out = escapeHtml(out)
+    .replace(/\[([^\]]+)\]\(([^)\s]*)\)/g, (_, label, url) => {
+      const href = safeUrl(url.replace(/&amp;/g, "&"));
+      return href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
+    })
+    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "<strong>$2</strong>")
+    .replace(/(\*|_)(?=\S)(.+?)(?<=\S)\1/g, "<em>$2</em>")
+    .replace(/\n/g, " ");
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[i]);
+}
+
+const LIST_ITEM = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
+const BLOCK_START = /^(#{1,6}\s|>|```|\s*([-*+]|\d+\.)\s|(-{3,}|\*{3,})\s*$)/;
+
+/** Parses list items starting at `start`; returns the HTML and the next line. */
+function listToHtml(lines, start) {
+  const indent = lines[start].match(LIST_ITEM)[1].length;
+  const tag = /^\s*\d/.test(lines[start]) ? "ol" : "ul";
+  let html = `<${tag}>`;
+  let i = start;
+  while (i < lines.length) {
+    const match = lines[i].match(LIST_ITEM);
+    if (!match || match[1].length !== indent) break;
+    html += `<li>${inlineToHtml(match[3])}`;
+    i++;
+    if (i < lines.length) {
+      const next = lines[i].match(LIST_ITEM);
+      if (next && next[1].length > indent) {
+        const nested = listToHtml(lines, i);
+        html += nested.html;
+        i = nested.next;
+      }
+    }
+    html += "</li>";
+  }
+  return { html: `${html}</${tag}>`, next: i };
+}
+
+/**
+ * Converts Markdown to HTML. Supports headings, paragraphs, bold, italic,
+ * inline code, links, block quotes, fenced code, horizontal rules and nested
+ * ordered and unordered lists. Raw HTML in the source is escaped.
+ *
+ * @param {string} markdown
+ * @returns {string}
+ */
+export function markdownToHtml(markdown) {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  let html = "";
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i++;
+    } else if (/^```/.test(line)) {
+      const code = [];
+      for (i++; i < lines.length && !/^```/.test(lines[i]); i++) {
+        code.push(lines[i]);
+      }
+      i++;
+      html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
+    } else if (/^#{1,6}\s/.test(line)) {
+      const [, hashes, text] = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+      html += `<h${hashes.length}>${inlineToHtml(text)}</h${hashes.length}>`;
+      i++;
+    } else if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
+      html += "<hr>";
+      i++;
+    } else if (/^>/.test(line)) {
+      const quoted = [];
+      for (; i < lines.length && /^>/.test(lines[i]); i++) {
+        quoted.push(lines[i].replace(/^>\s?/, ""));
+      }
+      html += `<blockquote>${markdownToHtml(quoted.join("\n"))}</blockquote>`;
+    } else if (LIST_ITEM.test(line)) {
+      const list = listToHtml(lines, i);
+      html += list.html;
+      i = list.next;
+    } else {
+      const paragraph = [line];
+      for (
+        i++;
+        i < lines.length && lines[i].trim() && !BLOCK_START.test(lines[i]);
+        i++
+      ) paragraph.push(lines[i]);
+      html += `<p>${inlineToHtml(paragraph.join("\n"))}</p>`;
+    }
+  }
+  return html;
+}
+
+/** Escapes characters that would be read as Markdown. */
+function escapeText(text) {
+  return text.replace(/[\\`*_\[\]]/g, "\\$&");
+}
+
+function inlineToMarkdown(node) {
+  if (node.nodeType === 3) return escapeText(node.nodeValue.replace(/ /g, " "));
+  if (node.nodeType !== 1) return "";
+  const tag = node.localName;
+  if (tag === "br") return "  \n";
+  const inner = () => [...node.childNodes].map(inlineToMarkdown).join("");
+  const wrap = (mark) => {
+    const text = inner();
+    const [, lead, body, trail] = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return body ? `${lead}${mark}${body}${mark}${trail}` : text;
+  };
+  if (tag === "strong" || tag === "b") return wrap("**");
+  if (tag === "em" || tag === "i") return wrap("*");
+  if (tag === "code") {
+    const text = node.textContent;
+    return text.includes("`") ? `\`\` ${text} \`\`` : `\`${text}\``;
+  }
+  if (tag === "a") {
+    const href = node.getAttribute("href");
+    return href ? `[${inner()}](${href})` : inner();
+  }
+  return inner();
+}
+
+const BLOCKS = new Set([
+  "p",
+  "div",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "ul",
+  "ol",
+  "li",
+  "blockquote",
+  "pre",
+  "hr",
+]);
+
+function listToMarkdown(list, depth) {
+  const ordered = list.localName === "ol";
+  let n = 0;
+  const out = [];
+  for (const item of list.children) {
+    if (item.localName !== "li") continue;
+    const nested = [];
+    const own = [];
+    for (const child of item.childNodes) {
+      if (child.localName === "ul" || child.localName === "ol") {
+        nested.push(listToMarkdown(child, depth + 1));
+      } else own.push(inlineToMarkdown(child));
+    }
+    const marker = ordered ? `${++n}.` : "-";
+    out.push(
+      `${"  ".repeat(depth)}${marker} ${
+        own.join("").trim().replace(/ {2}\n/g, "  \n" + "  ".repeat(depth + 1))
+      }`,
+      ...nested,
+    );
+  }
+  return out.join("\n");
+}
+
+/**
+ * Converts the children of `root` back to Markdown.
+ *
+ * @param {Element} root
+ * @returns {string}
+ */
+export function htmlToMarkdown(root) {
+  const blocks = [];
+  let run = "";
+  const flush = () => {
+    const text = run.trim().replace(/^([#>+-]|\d+\.)(?=\s)/, "\\$1");
+    if (text) blocks.push(text);
+    run = "";
+  };
+  for (const node of root.childNodes) {
+    const tag = node.nodeType === 1 ? node.localName : "";
+    if (!BLOCKS.has(tag)) {
+      run += inlineToMarkdown(node);
+      continue;
+    }
+    flush();
+    if (tag === "hr") blocks.push("---");
+    else if (tag === "ul" || tag === "ol") blocks.push(listToMarkdown(node, 0));
+    else if (tag === "pre") {
+      blocks.push("```\n" + node.textContent.replace(/\n$/, "") + "\n```");
+    } else if (tag === "blockquote") {
+      const inner = htmlToMarkdown(node);
+      if (inner) blocks.push(inner.replace(/^/gm, "> "));
+    } else if (/^h[1-6]$/.test(tag)) {
+      const text = inlineChildren(node).trim();
+      if (text) blocks.push(`${"#".repeat(+tag[1])} ${text}`);
+    } else if ([...node.children].some((c) => BLOCKS.has(c.localName))) {
+      // Browsers sometimes nest lists and quotes inside a paragraph.
+      const inner = htmlToMarkdown(node);
+      if (inner) blocks.push(inner);
+    } else {
+      const text = inlineChildren(node).trim();
+      if (text) blocks.push(text.replace(/^([#>+-]|\d+\.)(?=\s)/, "\\$1"));
+    }
+  }
+  flush();
+  return blocks.join("\n\n");
+}
+
+function inlineChildren(node) {
+  return [...node.childNodes].map(inlineToMarkdown).join("");
+}
+
+/** Toolbar buttons: label, shortcut hint and what they do. */
+const TOOLS = [
+  { name: "bold", label: "Bold", text: "B", key: "b" },
+  { name: "italic", label: "Italic", text: "I", key: "i" },
+  { name: "code", label: "Inline code", text: "</>" },
+  { name: "link", label: "Link", text: "Link", key: "k" },
+  { name: "h2", label: "Heading", text: "H2" },
+  { name: "h3", label: "Subheading", text: "H3" },
+  { name: "ul", label: "Bulleted list", text: "• List" },
+  { name: "ol", label: "Numbered list", text: "1. List" },
+  { name: "quote", label: "Quote", text: "“ ”" },
+  { name: "pre", label: "Code block", text: "{ }" },
+];
+
+const SHORTCUTS = {
+  "#": "h2",
+  "##": "h2",
+  "###": "h3",
+  ">": "quote",
+  "-": "ul",
+  "*": "ul",
+  "1.": "ol",
+};
+
+/**
+ * `<rich-text-editor>`: a WYSIWYG editor whose value is Markdown.
+ *
+ * It takes its initial Markdown from the `value` attribute or its own text, and
+ * takes part in forms under its `name`. Attributes: `name`, `value`, `label`,
+ * `placeholder`, `disabled`, `readonly`. Events: `input` while typing and
+ * `change` when the editor loses focus after an edit.
+ */
+export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
+  static formAssociated = true;
+  static get tagName() {
+    return "rich-text-editor";
+  }
+  static get observedAttributes() {
+    return ["disabled", "readonly", "label", "placeholder"];
+  }
+
+  #internals = this.attachInternals?.();
+  #initial = "";
+  #markdown = "";
+  #dirty = false;
+  #source = false;
+  #toolbar;
+  #surface;
+  #textarea;
+  #modeButton;
+  #onSelection = () => this.#syncToolbar();
+
+  connectedCallback() {
+    if (this.#surface) return;
+    this.#initial = this.getAttribute("value") ?? dedent(this.textContent);
+    this.replaceChildren();
+    this.#build();
+    this.value = this.#initial;
+    this.#syncState();
+    document.addEventListener("selectionchange", this.#onSelection);
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener("selectionchange", this.#onSelection);
+  }
+
+  attributeChangedCallback() {
+    if (this.#surface) this.#syncState();
+  }
+
+  /** The content as Markdown. */
+  get value() {
+    return this.#markdown;
+  }
+  set value(markdown) {
+    this.#markdown = String(markdown ?? "");
+    this.#surface.innerHTML = markdownToHtml(this.#markdown) || "<p><br></p>";
+    this.#textarea.value = this.#markdown;
+    this.#internals?.setFormValue(this.#markdown);
+    this.#dirty = false;
+  }
+
+  get name() {
+    return this.getAttribute("name") ?? "";
+  }
+  get form() {
+    return this.#internals?.form ?? null;
+  }
+  get disabled() {
+    return this.hasAttribute("disabled");
+  }
+  set disabled(on) {
+    this.toggleAttribute("disabled", on);
+  }
+  get readOnly() {
+    return this.hasAttribute("readonly");
+  }
+  set readOnly(on) {
+    this.toggleAttribute("readonly", on);
+  }
+
+  /** The HTML of the rich view, for previews. */
+  get html() {
+    return markdownToHtml(this.#markdown);
+  }
+
+  focus() {
+    (this.#source ? this.#textarea : this.#surface).focus();
+  }
+
+  formResetCallback() {
+    this.value = this.#initial;
+  }
+  formDisabledCallback(disabled) {
+    this.toggleAttribute("data-form-disabled", disabled);
+    this.#syncState();
+  }
+  formStateRestoreCallback(state) {
+    if (typeof state === "string") this.value = state;
+  }
+
+  #build() {
+    const toolbar = this.#toolbar = document.createElement("div");
+    toolbar.className = "rte-toolbar";
+    toolbar.setAttribute("role", "toolbar");
+    toolbar.setAttribute("aria-label", "Formatting");
+    for (const tool of TOOLS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.tool = tool.name;
+      button.textContent = tool.text;
+      button.title = tool.key
+        ? `${tool.label} (Ctrl+${tool.key.toUpperCase()})`
+        : tool.label;
+      button.setAttribute("aria-label", tool.label);
+      button.setAttribute("aria-pressed", "false");
+      button.tabIndex = -1;
+      toolbar.append(button);
+    }
+    toolbar.firstElementChild.tabIndex = 0;
+    const mode = this.#modeButton = document.createElement("button");
+    mode.type = "button";
+    mode.className = "rte-mode";
+    mode.textContent = "Markdown";
+    mode.title = "Edit the Markdown source";
+    mode.setAttribute("aria-pressed", "false");
+    mode.tabIndex = -1;
+    toolbar.append(mode);
+
+    const surface = this.#surface = document.createElement("div");
+    surface.className = "rte-surface";
+    surface.contentEditable = "true";
+    surface.setAttribute("role", "textbox");
+    surface.setAttribute("aria-multiline", "true");
+
+    const textarea = this.#textarea = document.createElement("textarea");
+    textarea.className = "rte-source";
+    textarea.spellcheck = false;
+    textarea.hidden = true;
+
+    this.append(toolbar, surface, textarea);
+
+    toolbar.addEventListener("click", (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      if (button === mode) this.#toggleSource();
+      else this.#run(button.dataset.tool);
+    });
+    toolbar.addEventListener("keydown", (e) => this.#toolbarKeys(e));
+    // Keep the selection in the editor when a toolbar button is pressed.
+    toolbar.addEventListener("mousedown", (e) => {
+      if (e.target.closest("button")) e.preventDefault();
+    });
+    surface.addEventListener("input", (e) => this.#onInput(e));
+    surface.addEventListener("keydown", (e) => this.#onKeydown(e));
+    surface.addEventListener("paste", (e) => this.#onPaste(e));
+    textarea.addEventListener("input", () => this.#commit(textarea.value));
+    this.addEventListener("focusout", (e) => {
+      if (this.#dirty && !this.contains(e.relatedTarget)) {
+        this.#dirty = false;
+        this.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+    try {
+      document.execCommand("defaultParagraphSeparator", false, "p");
+    } catch { /* not supported */ }
+  }
+
+  #syncState() {
+    const disabled = this.disabled || this.hasAttribute("data-form-disabled");
+    const editable = !disabled && !this.readOnly;
+    this.#surface.contentEditable = editable ? "true" : "false";
+    this.#surface.setAttribute("aria-readonly", String(this.readOnly));
+    this.#surface.setAttribute("aria-disabled", String(disabled));
+    this.#textarea.readOnly = this.readOnly;
+    this.#textarea.disabled = disabled;
+    for (const b of this.#toolbar.querySelectorAll("button")) {
+      b.disabled = !editable && b !== this.#modeButton || disabled;
+    }
+    const label = this.getAttribute("label") ?? "Content";
+    this.#surface.setAttribute("aria-label", label);
+    this.#textarea.setAttribute("aria-label", `${label} (Markdown)`);
+    const placeholder = this.getAttribute("placeholder") ?? "";
+    this.#surface.dataset.placeholder = placeholder;
+    this.#textarea.placeholder = placeholder;
+  }
+
+  #commit(markdown) {
+    this.#markdown = markdown;
+    this.#dirty = true;
+    this.#internals?.setFormValue(markdown);
+    this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  }
+
+  #read() {
+    this.#commit(htmlToMarkdown(this.#surface));
+  }
+
+  #toggleSource() {
+    this.#source = !this.#source;
+    if (this.#source) {
+      this.#textarea.value = this.#markdown;
+    } else {
+      this.#surface.innerHTML = markdownToHtml(this.#textarea.value) ||
+        "<p><br></p>";
+      this.#markdown = this.#textarea.value;
+    }
+    this.#surface.hidden = this.#source;
+    this.#textarea.hidden = !this.#source;
+    this.#modeButton.setAttribute("aria-pressed", String(this.#source));
+    this.dataset.mode = this.#source ? "markdown" : "rich";
+    for (const b of this.#toolbar.querySelectorAll("button[data-tool]")) {
+      b.disabled = this.#source || this.disabled || this.readOnly;
+    }
+    this.focus();
+  }
+
+  /** Roving tabindex and arrow keys, as in the ARIA toolbar pattern. */
+  #toolbarKeys(e) {
+    const buttons = [
+      ...this.#toolbar.querySelectorAll("button:not(:disabled)"),
+    ];
+    let i = buttons.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (e.key === "ArrowRight") i = (i + 1) % buttons.length;
+    else if (e.key === "ArrowLeft") {
+      i = (i - 1 + buttons.length) % buttons.length;
+    } else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = buttons.length - 1;
+    else return;
+    e.preventDefault();
+    for (const b of this.#toolbar.querySelectorAll("button")) b.tabIndex = -1;
+    buttons[i].tabIndex = 0;
+    buttons[i].focus();
+  }
+
+  #onKeydown(e) {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      this.#run("link");
+    } else if (mod && e.key.toLowerCase() === "e") {
+      e.preventDefault();
+      this.#run("code");
+    } else if (
+      e.key === "Enter" && !mod && !e.shiftKey && this.#closest("pre")
+    ) {
+      // A new line inside a code block, not a new block.
+      e.preventDefault();
+      document.execCommand("insertText", false, "\n");
+    } else if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      document.execCommand("insertLineBreak");
+    }
+  }
+
+  #onInput(e) {
+    if (e.inputType === "insertText" && e.data === " ") this.#shortcut();
+    if (!this.#surface.firstChild) this.#surface.innerHTML = "<p><br></p>";
+    this.#read();
+  }
+
+  /** Typing `# `, `- `, `1. ` or `> ` at the start of a block formats it. */
+  #shortcut() {
+    const block = this.#block();
+    if (!block || block.localName === "pre") return;
+    const [, marker] = block.textContent.replace(/ /g, " ").match(/^(\S+) $/) ??
+      [];
+    const tool = SHORTCUTS[marker];
+    if (!tool || (tool === "h2" && marker.length > 3)) return;
+    block.replaceChildren(document.createElement("br"));
+    const range = document.createRange();
+    range.setStart(block, 0);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    this.#run(tool);
+  }
+
+  #onPaste(e) {
+    const text = e.clipboardData?.getData("text/plain");
+    if (text == null) return;
+    e.preventDefault();
+    const multiline = /\n/.test(text.trim()) || BLOCK_START.test(text);
+    document.execCommand(
+      "insertHTML",
+      false,
+      multiline ? markdownToHtml(text) : inlineToHtml(text.trim()),
+    );
+  }
+
+  /** The editor's top-level block holding the caret. */
+  #block() {
+    let node = getSelection()?.anchorNode;
+    while (node && node.parentNode !== this.#surface) node = node.parentNode;
+    return node?.nodeType === 1 ? node : null;
+  }
+
+  #closest(selector) {
+    const node = getSelection()?.anchorNode;
+    const el = node?.nodeType === 1 ? node : node?.parentElement;
+    const found = el?.closest(selector);
+    return found && this.#surface.contains(found) ? found : null;
+  }
+
+  #run(tool) {
+    this.#surface.focus();
+    const exec = (...args) => document.execCommand(...args);
+    switch (tool) {
+      case "bold":
+        exec("bold");
+        break;
+      case "italic":
+        exec("italic");
+        break;
+      case "ul":
+        exec("insertUnorderedList");
+        break;
+      case "ol":
+        exec("insertOrderedList");
+        break;
+      case "h2":
+      case "h3":
+      case "pre":
+        exec(
+          "formatBlock",
+          false,
+          this.#closest(tool === "pre" ? "pre" : tool) ? "p" : tool,
+        );
+        break;
+      case "quote":
+        if (this.#closest("blockquote")) exec("outdent");
+        else exec("formatBlock", false, "blockquote");
+        break;
+      case "code":
+        this.#toggleCode();
+        break;
+      case "link":
+        this.#link();
+        break;
+    }
+    this.#read();
+    this.#syncToolbar();
+  }
+
+  #toggleCode() {
+    const existing = this.#closest("code");
+    const selection = getSelection();
+    if (existing) {
+      existing.replaceWith(...existing.childNodes);
+    } else if (selection.rangeCount && !selection.isCollapsed) {
+      const range = selection.getRangeAt(0);
+      const code = document.createElement("code");
+      code.append(range.extractContents());
+      range.insertNode(code);
+      selection.selectAllChildren(code);
+    }
+  }
+
+  #link() {
+    const existing = this.#closest("a");
+    const url = prompt(
+      "Link address",
+      existing?.getAttribute("href") ?? "https://",
+    );
+    if (url === null) return;
+    if (!url.trim() || !safeUrl(url)) document.execCommand("unlink");
+    else document.execCommand("createLink", false, safeUrl(url));
+  }
+
+  #syncToolbar() {
+    if (!this.#surface || this.#source) return;
+    const node = getSelection()?.anchorNode;
+    if (!node || !this.#surface.contains(node)) return;
+    const active = {
+      bold: this.#closest("strong, b"),
+      italic: this.#closest("em, i"),
+      code: this.#closest("code:not(pre code)"),
+      link: this.#closest("a"),
+      h2: this.#closest("h2"),
+      h3: this.#closest("h3"),
+      ul: this.#closest("ul"),
+      ol: this.#closest("ol"),
+      quote: this.#closest("blockquote"),
+      pre: this.#closest("pre"),
+    };
+    for (const b of this.#toolbar.querySelectorAll("button[data-tool]")) {
+      b.setAttribute("aria-pressed", String(!!active[b.dataset.tool]));
+    }
+  }
+}
+
+/** Strips the common leading whitespace and surrounding blank lines. */
+function dedent(text) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const indents = lines.filter((l) => l.trim()).map((l) =>
+    l.match(/^\s*/)[0].length
+  );
+  const strip = indents.length ? Math.min(...indents) : 0;
+  return lines.map((l) => l.slice(strip)).join("\n").trim();
+}
