@@ -1,4 +1,34 @@
 #!/bin/sh
+# Installs Deno for build environments that don't have it, such as Cloudflare
+# Workers Builds. The installer puts the binary in ~/.deno/bin and only edits
+# shell startup files, which a build command run by `sh -c` never reads. So
+# link the binary into a directory that is already on PATH and writable, which
+# lets the next command in the build (`deno task build`) find it.
 
 set -e
-curl -fsSL https://deno.land/install.sh | sh
+
+bin="${DENO_INSTALL:-$HOME/.deno}/bin/deno"
+
+if ! command -v deno >/dev/null 2>&1 && [ ! -x "$bin" ]; then
+  curl -fsSL https://deno.land/install.sh | sh -s -- -y
+fi
+
+if ! command -v deno >/dev/null 2>&1; then
+  old_ifs=$IFS
+  IFS=:
+  for dir in $PATH; do
+    if [ -n "$dir" ] && [ -d "$dir" ] && [ -w "$dir" ]; then
+      ln -sf "$bin" "$dir/deno"
+      echo "Linked deno into $dir"
+      break
+    fi
+  done
+  IFS=$old_ifs
+fi
+
+if ! command -v deno >/dev/null 2>&1; then
+  echo "deno is installed at $bin but no directory on PATH is writable." >&2
+  echo "Run: export PATH=\"$(dirname "$bin"):\$PATH\" before using it." >&2
+fi
+
+"$bin" --version
