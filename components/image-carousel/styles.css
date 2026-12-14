@@ -1,0 +1,92 @@
+@scope (image-carousel) {
+  :scope {
+    --carousel-gap: 1rem;
+    --carousel-aspect-ratio: 16 / 9;
+    --carousel-radius: 0.5rem;
+    --carousel-button-size: 2.5rem;
+    --carousel-button-inset: 0.75rem;
+    --carousel-button-background: color-mix(in srgb, Canvas 85%, transparent);
+    --carousel-button-color: CanvasText;
+    --carousel-focus-ring: 2px solid currentColor;
+    display: block;
+    position: relative;
+  }
+  :scope > :is(ul, ol) {
+    display: flex;
+    gap: var(--carousel-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--carousel-radius);
+  }
+  :scope > :is(ul, ol)::-webkit-scrollbar {
+    display: none;
+  }
+  :scope > :is(ul, ol) > li {
+    flex: 0 0 100%;
+    margin: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  figure {
+    margin: 0;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--carousel-aspect-ratio);
+    object-fit: cover;
+    border-radius: var(--carousel-radius);
+  }
+  figcaption {
+    padding-block-start: 0.5rem;
+  }
+  [data-prev],
+  [data-next] {
+    display: none;
+    position: absolute;
+    inset-block-start: calc(50% - var(--carousel-button-size) / 2);
+    inline-size: var(--carousel-button-size);
+    block-size: var(--carousel-button-size);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--carousel-button-background);
+    color: var(--carousel-button-color);
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  /* Without the script, the buttons would do nothing, so they stay hidden. */
+  :scope[loaded] :is([data-prev], [data-next]) {
+    display: grid;
+    place-items: center;
+  }
+  [data-prev] {
+    inset-inline-start: var(--carousel-button-inset);
+  }
+  [data-next] {
+    inset-inline-end: var(--carousel-button-inset);
+  }
+  [aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+  :scope > :is(ul, ol):focus-visible,
+  :is([data-prev], [data-next]):focus-visible {
+    outline: var(--carousel-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  image-carousel > :is(ul, ol) {
+    scroll-behavior: smooth;
+  }
+}

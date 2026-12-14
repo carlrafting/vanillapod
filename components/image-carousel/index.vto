@@ -1,0 +1,70 @@
+---
+title: "Image Carousel"
+description: "A row of images that scrolls one slide at a time, with buttons, keyboard and swipe."
+tags: [media, accessibility, javascript]
+usage: |
+  `<image-carousel>` is a custom element around a list of slides, usually
+  images. Give it an `aria-label`, put each slide in an `<li>`, and add a
+  previous and a next button marked `data-prev` and `data-next`. Render the
+  buttons `disabled`: they stay hidden and inert until the element has loaded.
+
+  Register the element once:
+
+  ```js
+  import { ImageCarousel } from "./image-carousel.js";
+
+  customElements.define(ImageCarousel.tagName, ImageCarousel);
+  ```
+
+  The list scrolls and snaps with CSS alone, so it can be swiped or scrolled
+  before the script runs.
+
+  - `index`: the current slide, starting at 0. Set it to start on another
+    slide or to move to one. The element updates it as the slide changes.
+  - `goTo(index)`, `next()` and `prev()` move between slides from code.
+  - A `slidechange` event, with `event.detail.index`, fires when the current
+    slide changes.
+  - Once started, the element has a `loaded` attribute.
+accessibility: |
+  - The element is a `region` with `aria-roledescription="carousel"`, named by
+    its `aria-label`. Each slide is a group labelled “1 of 4”, “2 of 4” and so
+    on.
+  - The list of slides is in the tab order. With it focused, Arrow Left and
+    Right move one slide, Home and End jump to the first and last.
+  - Slides out of view are `inert`, so Tab and screen readers skip what can't
+    be seen, and the list is a polite live region that announces the new slide.
+  - The previous and next buttons get `aria-disabled` at the ends instead of
+    `disabled`, so they keep focus. Label them with `aria-label` when their
+    text is a symbol.
+  - Slides never advance on their own. Give every image an `alt` text.
+customProperties:
+  "--carousel-gap": "Space between slides."
+  "--carousel-aspect-ratio": "Aspect ratio of the images."
+  "--carousel-radius": "Corner radius of the slides."
+  "--carousel-button-size": "Width and height of the previous and next buttons."
+  "--carousel-button-inset": "Distance of the buttons from the edges."
+  "--carousel-button-background": "Background of the buttons."
+  "--carousel-button-color": "Color of the button arrows."
+  "--carousel-focus-ring": "Outline shown on keyboard focus."
+---
+
+<link rel="stylesheet" href="./styles.css" media="screen">
+
+<image-carousel aria-label="Landscapes">
+  <ul>
+    <li><img src="./images/mountains.svg" alt="Purple mountains with a snowy peak under an evening sun" width="1600" height="900"></li>
+    <li><img src="./images/coast.svg" alt="A sandy beach and calm blue sea under a pale sky" width="1600" height="900"></li>
+    <li><img src="./images/dunes.svg" alt="Orange sand dunes with a low, pale sun" width="1600" height="900"></li>
+    <li><img src="./images/forest.svg" alt="Rows of pine trees on green hills" width="1600" height="900"></li>
+  </ul>
+  <button type="button" data-prev aria-label="Previous slide" disabled>‹</button>
+  <button type="button" data-next aria-label="Next slide" disabled>›</button>
+</image-carousel>
+
+<script type="module">
+  import { ImageCarousel } from "./image-carousel.js";
+
+  if (!customElements.get(ImageCarousel.tagName)) {
+    customElements.define(ImageCarousel.tagName, ImageCarousel);
+  }
+</script>
