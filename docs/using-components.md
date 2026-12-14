@@ -91,8 +91,8 @@ table, tabs, tooltip and validation summary.
 ### Custom elements
 
 Components that own their own state, attributes or lifecycle are custom
-elements. The module exports the class, and you register it, so you control the
-tag name and when it's defined:
+elements, such as theme toggle and image carousel. The module exports the class,
+and you register it, so you control the tag name and when it's defined:
 
 ```js
 import { ThemeToggle } from "/components/theme-toggle/theme-toggle.js";

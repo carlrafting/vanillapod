@@ -1,0 +1,119 @@
+---
+title: "Image Carousel"
+description: "Images that scroll one slide at a time, with buttons, keyboard and swipe, a counter or dots, and optional autoplay."
+tags: [media, accessibility, javascript]
+usage: |
+  `<image-carousel>` is a custom element around a list of slides, usually
+  images. Give it an `aria-label`, put each slide in an `<li>`, and add a
+  previous and a next button marked `data-prev` and `data-next`. Put an icon in
+  each, with `aria-hidden="true"`, and name the button with `aria-label`.
+  Render the buttons `disabled`: they stay hidden and inert until the element
+  has loaded.
+
+  Register the element once:
+
+  ```js
+  import { ImageCarousel } from "./image-carousel.js";
+
+  customElements.define(ImageCarousel.tagName, ImageCarousel);
+  ```
+
+  The list scrolls and snaps with CSS alone, so it can be swiped or scrolled
+  before the script runs.
+
+  Attributes:
+
+  - `index`: the current slide, starting at 0. Set it to start on another
+    slide or to move to one. The element updates it as the slide changes.
+  - `indicator="counter"` shows the position, such as “2 / 4”, over the
+    slides. `indicator="dots"` adds a row of buttons below them, one per
+    slide.
+  - `autoplay`: move to the next slide on a timer, in milliseconds
+    (`autoplay="5000"`, the default when it has no value), and back to the
+    first after the last. The element adds a button to stop and start the
+    rotation, unless the markup has one marked `data-play`. While rotation is
+    on, the element has a `playing` attribute.
+  - Once started, the element has a `loaded` attribute.
+
+  From code, `goTo(index)`, `next()` and `prev()` move between slides, and
+  `play()` and `pause()` start and stop the rotation. A `slidechange` event,
+  with `event.detail.index`, fires when the current slide changes.
+accessibility: |
+  - The element is a `region` with `aria-roledescription="carousel"`, named by
+    its `aria-label`. Each slide is a group labelled “1 of 4”, “2 of 4” and so
+    on.
+  - The list of slides is in the tab order. With it focused, Arrow Left and
+    Right move one slide, Home and End jump to the first and last.
+  - Slides out of view are `inert`, so Tab and screen readers skip what can't
+    be seen. The list is a polite live region that announces the new slide,
+    except while the slides rotate on their own.
+  - The previous and next buttons get `aria-disabled` at the ends instead of
+    `disabled`, so they keep focus.
+  - The counter is hidden from screen readers, which already hear the slide's
+    label. The dots are buttons labelled “Slide 1”, “Slide 2” and so on, and
+    the current one has `aria-current`.
+  - Rotation is only on with `autoplay`. The rotation button comes first in
+    the tab order and is labelled “Stop slide rotation” or “Start slide
+    rotation”. Rotation pauses while the mouse is over the carousel and while
+    the page is hidden, and stops once focus moves into the carousel, until
+    the button starts it again. It never starts on its own when reduced motion
+    is preferred.
+  - Give every image an `alt` text.
+customProperties:
+  "--carousel-gap": "Space between slides."
+  "--carousel-aspect-ratio": "Aspect ratio of the images."
+  "--carousel-radius": "Corner radius of the slides."
+  "--carousel-button-size": "Width and height of the buttons over the slides."
+  "--carousel-button-inset": "Distance of the buttons and the counter from the edges."
+  "--carousel-button-background": "Background of the buttons and the counter."
+  "--carousel-button-color": "Color of the button icons and the counter."
+  "--carousel-icon-size": "Size of the icons in the buttons."
+  "--carousel-dot-size": "Size of each dot."
+  "--carousel-dot-color": "Color of the dots."
+  "--carousel-indicator-gap": "Space between the dots, and above them."
+  "--carousel-focus-ring": "Outline shown on keyboard focus."
+---
+
+<link rel="stylesheet" href="./styles.css" media="screen">
+
+<div style="display: grid; gap: 2rem">
+  <image-carousel aria-label="Landscapes" indicator="counter">
+    <ul>
+      <li><img src="./images/mountains.avif" alt="Snow-capped mountains above a wide valley and a pine forest, under a blue sky with scattered clouds" width="1600" height="900"></li>
+      <li><img src="./images/coast.avif" alt="A wave washing onto a sandy beach at sunset, with palm trees on a distant point" loading="lazy" width="1600" height="900"></li>
+      <li><img src="./images/dunes.avif" alt="Footprints across rippled sand dunes under a hazy sun" loading="lazy" width="1600" height="900"></li>
+      <li><img src="./images/forest.avif" alt="Sunlight through tall, straight trees beside a forest path" loading="lazy" width="1600" height="900"></li>
+    </ul>
+    <button type="button" data-prev aria-label="Previous slide" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button type="button" data-next aria-label="Next slide" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </image-carousel>
+
+  <image-carousel aria-label="Landscapes, rotating" indicator="dots" autoplay="5000">
+    <ul>
+      <li><img src="./images/forest.avif" alt="Sunlight through tall, straight trees beside a forest path" width="1600" height="900"></li>
+      <li><img src="./images/dunes.avif" alt="Footprints across rippled sand dunes under a hazy sun" loading="lazy" width="1600" height="900"></li>
+      <li><img src="./images/coast.avif" alt="A wave washing onto a sandy beach at sunset, with palm trees on a distant point" loading="lazy" width="1600" height="900"></li>
+      <li><img src="./images/mountains.avif" alt="Snow-capped mountains above a wide valley and a pine forest, under a blue sky with scattered clouds" loading="lazy" width="1600" height="900"></li>
+    </ul>
+    <button type="button" data-prev aria-label="Previous slide" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button type="button" data-next aria-label="Next slide" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </image-carousel>
+
+  <p><small>Photos from <a href="https://unsplash.com/?utm_source=vanillapod&utm_medium=referral">Unsplash</a>, under the <a href="https://unsplash.com/license">Unsplash License</a>.</small></p>
+</div>
+
+<script type="module">
+  import { ImageCarousel } from "./image-carousel.js";
+
+  if (!customElements.get(ImageCarousel.tagName)) {
+    customElements.define(ImageCarousel.tagName, ImageCarousel);
+  }
+</script>

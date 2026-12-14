@@ -50,6 +50,11 @@ export const paths: Record<string, string[]> = {
     "./full-size/styles.css",
     "./full-size/index.vto",
   ],
+  "image-carousel": [
+    "./image-carousel/styles.css",
+    "./image-carousel/index.vto",
+    "./image-carousel/image-carousel.js",
+  ],
   "password-input": [
     "./password-input/styles.css",
     "./password-input/index.vto",
