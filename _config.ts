@@ -21,7 +21,7 @@ site.copy("./assets");
 site.copy("./dom/main.js", "./dom/main.js");
 site.copy("./dom/utils.js", "./dom/utils.js");
 site.copy("./state/main.js", "./state/main.js");
-site.copy([".css", ".js", ".png", ".avif", ".jpg"]);
+site.copy([".css", ".js", ".png", ".avif"]);
 site.filter("escape", (input: string) => escape(input));
 // Component pages show their own files, read from the folder their URL maps to.
 site.filter(
