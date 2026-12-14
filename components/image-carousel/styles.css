@@ -7,9 +7,19 @@
     --carousel-button-inset: 0.75rem;
     --carousel-button-background: color-mix(in srgb, Canvas 85%, transparent);
     --carousel-button-color: CanvasText;
+    --carousel-icon-size: 1.25rem;
+    --carousel-dot-size: 0.625rem;
+    --carousel-dot-color: currentColor;
+    --carousel-indicator-gap: 0.5rem;
     --carousel-focus-ring: 2px solid currentColor;
-    display: block;
-    position: relative;
+    /* The slides and the controls over them share the first cell, so the
+       controls are placed on the slides whatever comes below them. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :scope > :is(ul, ol),
+  :scope > :is([data-prev], [data-next], [data-play], [data-counter]) {
+    grid-area: 1 / 1;
   }
   :scope > :is(ul, ol) {
     display: flex;
@@ -46,40 +56,109 @@
   figcaption {
     padding-block-start: 0.5rem;
   }
-  [data-prev],
-  [data-next] {
+
+  /* Buttons over the slides. */
+  :scope > :is([data-prev], [data-next], [data-play]) {
+    /* Without the script, the buttons would do nothing, so they stay hidden. */
     display: none;
-    position: absolute;
-    inset-block-start: calc(50% - var(--carousel-button-size) / 2);
+    position: relative;
+    z-index: 1;
+    place-items: center;
     inline-size: var(--carousel-button-size);
     block-size: var(--carousel-button-size);
+    margin: var(--carousel-button-inset);
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: var(--carousel-button-background);
     color: var(--carousel-button-color);
     font: inherit;
-    font-size: 1.5rem;
-    line-height: 1;
     cursor: pointer;
   }
-  /* Without the script, the buttons would do nothing, so they stay hidden. */
-  :scope[loaded] :is([data-prev], [data-next]) {
+  :scope[loaded] > :is([data-prev], [data-next]),
+  :scope[loaded][autoplay] > [data-play] {
     display: grid;
-    place-items: center;
   }
-  [data-prev] {
-    inset-inline-start: var(--carousel-button-inset);
+  :scope > [data-prev] {
+    align-self: center;
+    justify-self: start;
   }
-  [data-next] {
-    inset-inline-end: var(--carousel-button-inset);
+  :scope > [data-next] {
+    align-self: center;
+    justify-self: end;
+  }
+  :scope > [data-play] {
+    align-self: start;
+    justify-self: end;
+  }
+  :scope > button svg {
+    inline-size: var(--carousel-icon-size);
+    block-size: var(--carousel-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  [data-icon="play"] {
+    fill: currentColor;
+  }
+  :scope[playing] [data-icon="play"],
+  :scope:not([playing]) [data-icon="pause"] {
+    display: none;
   }
   [aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
   }
+
+  /* Indicators. */
+  :scope > [data-counter] {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+    justify-self: end;
+    margin: var(--carousel-button-inset);
+    padding: 0.125rem 0.625rem;
+    border-radius: 1rem;
+    background: var(--carousel-button-background);
+    color: var(--carousel-button-color);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  :scope > [data-dots] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--carousel-indicator-gap);
+    padding-block-start: var(--carousel-indicator-gap);
+  }
+  [data-dots] > button {
+    /* A larger target than the dot it draws. */
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--carousel-dot-color);
+    cursor: pointer;
+  }
+  [data-dots] > button::before {
+    content: "";
+    inline-size: var(--carousel-dot-size);
+    block-size: var(--carousel-dot-size);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+  [data-dots] > button[aria-current="true"]::before {
+    background: currentColor;
+  }
+
   :scope > :is(ul, ol):focus-visible,
-  :is([data-prev], [data-next]):focus-visible {
+  button:focus-visible {
     outline: var(--carousel-focus-ring);
     outline-offset: 2px;
   }
