@@ -8,7 +8,7 @@
 :root {
   --site-display: Gabarito, system-ui, sans-serif;
   --site-frame: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
-  --site-drop: var(--color-brand-brown);
+  --site-drop: var(--color-brand-cream);
   /* In dark mode the band is a quiet espresso a step above the page,
      not a saturated rust brown. */
   --site-butter: light-dark(
@@ -22,7 +22,7 @@
   --site-gutter: max(5vw, 1rem);
   /* Brown reads as a glow under a dark pane on a dark page, so in dark
      mode code panes drop a shade darker than the page instead. */
-  --site-code-drop: light-dark(var(--site-drop), oklch(from var(--color-night-950) 9% c h));
+  --site-code-drop: light-dark(oklch(from var(--color-night-950) 90% c h ), oklch(from var(--color-night-950) 9% c h));
 }
 
 /* Registered as a color so light-dark() resolves here, with the page's
@@ -50,7 +50,7 @@
     border-block: var(--site-frame);
     background:
       radial-gradient(circle at 1px 1px, var(--site-dots) 1.2px, transparent 0)
-        0 0 / 16px 16px,
+      0 0 / 16px 16px,
       var(--site-butter);
   }
   .page-band-inner {
@@ -67,8 +67,10 @@
     inline-size: 4.5rem;
     block-size: 4.5rem;
     border-radius: 1rem;
-    background: linear-gradient(135deg, oklch(91.7% 0.114 92.7) 0 50%, oklch(87.8% 0.121 81.8) 50%);
-    box-shadow: inset 0 0 0 6px oklch(71.9% 0.182 41.2), 0 5px 0 var(--site-drop);
+    background: linear-gradient(135deg, oklch(91.7% 0.114 92.7) 0 50%,
+      oklch(87.8% 0.121 81.8) 50%);
+    box-shadow: inset 0 0 0 6px oklch(71.9% 0.182 41.2), 0 5px 0
+      var(--site-drop);
     color: var(--color-brand-brown);
     font: 700 1.5rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     rotate: -4deg;
@@ -119,7 +121,7 @@
 @scope (.code-pane) {
   :scope {
     color-scheme: dark;
-    margin: 0;
+    margin-inline: 0;
     overflow: hidden;
     border: var(--site-frame);
     border-radius: 1rem;
@@ -230,7 +232,8 @@
     padding: 0.75rlh 1.25rem 0.75rlh 3.5rem;
     border: var(--site-frame);
     border-radius: 1rem;
-    background-color: light-dark(oklch(from var(--color-brand-cream) l c h / 0.7), oklch(from var(--color-brand-brown) 26% 0.03 h));
+    background-color: light-dark(oklch(from var(--color-brand-cream) l c h /
+      0.7), oklch(from var(--color-brand-brown) 26% 0.03 h));
     box-shadow: 0 4px 0 var(--site-drop);
     color: var(--color-text);
   }
