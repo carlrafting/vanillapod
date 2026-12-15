@@ -269,7 +269,7 @@
       border-block-start: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
       background-color: light-dark(
         oklch(from var(--color-brand-cream) l c h / 0.6),
-        oklch(from var(--color-brand-brown) 28% c h)
+        oklch(from var(--color-brand-brown) 24% 0.025 h)
       );
     }
     :scope > .logo {

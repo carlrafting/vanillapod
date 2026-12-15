@@ -9,6 +9,7 @@
     "exclude": [
       "_data.yml",
       "**/preview.svg",
+      "image-carousel/images/",
       "index.vto",
       "tags.page.js"
     ]

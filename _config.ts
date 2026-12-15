@@ -14,7 +14,9 @@ import { addCodePanes } from "./_lib/code-panes.ts";
 
 const site = lume();
 site.loadPages([".html.vto"]);
-site.use(prismPlugin());
+// Inline code with a language class is highlighted too, such as the import
+// line on the home page.
+site.use(prismPlugin({ cssSelector: "pre code, code[class*=\"language-\"]" }));
 site.copy("./assets");
 site.copy("./dom/main.js", "./dom/main.js");
 site.copy("./dom/utils.js", "./dom/utils.js");

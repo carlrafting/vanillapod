@@ -46,7 +46,7 @@
     font-weight: 600;
   }
   /* Lists in prose (usage, accessibility) get their markers back. */
-  section :is(ul, ol):not([class]) {
+  section:not(.component-demo) :is(ul, ol):not([class]) {
     padding-inline-start: 1.5rem;
   }
   section a:not([class]),
