@@ -16,14 +16,14 @@ Deno.test("Rich text editor in Chromium", async (t) => {
       );
     await surface.waitFor();
 
-    await t.step(
-      "uses marked, or the built-in parser as a fallback",
-      async () => {
-        const parser = await page.locator("#rte-parser").innerText();
-        console.log(`parser in use: ${parser}`);
-        assertEquals(["built-in", "marked"].includes(parser), true);
-      },
-    );
+    await t.step("the demo loads no third-party code", async () => {
+      const hosts = await page.evaluate(() =>
+        performance.getEntriesByType("resource")
+          .map((r) => new URL(r.name).host)
+          .filter((host) => host !== location.host)
+      );
+      assertEquals(hosts.filter((h) => h.includes("jsdelivr")), []);
+    });
 
     await t.step("renders the starting Markdown", async () => {
       assertEquals(
@@ -196,6 +196,117 @@ Deno.test("Rich text editor in Chromium", async (t) => {
         ),
         false,
       );
+    });
+
+    await t.step(
+      "the toolbar keeps a tab stop when buttons are disabled",
+      async () => {
+        const tabStops = () =>
+          page.$$eval(
+            "rich-text-editor .rte-toolbar button",
+            (buttons) =>
+              (buttons as HTMLButtonElement[])
+                .filter((b) => b.tabIndex === 0 && !b.disabled)
+                .map((b) => b.dataset.tool ?? "mode"),
+          );
+        const editor = "rich-text-editor";
+        assertEquals((await tabStops()).length, 1);
+        await page.$eval(editor, (el) => el.setAttribute("readonly", ""));
+        assertEquals(await tabStops(), ["mode"]);
+        await page.$eval(editor, (el) => el.removeAttribute("readonly"));
+        await page.click(".rte-mode");
+        assertEquals(await tabStops(), ["mode"]);
+        await page.click(".rte-mode");
+        assertEquals((await tabStops()).length, 1);
+        // Leaving the Markdown view does not enable moves that cannot apply.
+        assertEquals(
+          await page.locator("[data-tool=indent]").isDisabled(),
+          true,
+        );
+      },
+    );
+
+    await t.step("visible button text starts the accessible name", async () => {
+      const names = await page.$$eval(
+        "rich-text-editor .rte-toolbar button",
+        (buttons) =>
+          buttons.map((b) => [b.textContent!, b.getAttribute("aria-label")]),
+      );
+      for (const [text, name] of names) {
+        // Symbols such as "{ }" are named for what they do.
+        const word = (text ?? "").replace(/^[^\p{L}]+/u, "").toLowerCase();
+        if (!word || !name) continue;
+        assertEquals(name.toLowerCase().startsWith(word), true, name);
+      }
+    });
+
+    await t.step(
+      "link addresses with spaces and parentheses round-trip",
+      async () => {
+        await setValue("");
+        await page.evaluate(() => {
+          const editor = document.querySelector("rich-text-editor")!;
+          const surface = editor.querySelector("[role=textbox]")!;
+          surface.innerHTML =
+            '<p><a href="/a b(c">x</a> <a href="https://w.org/A_(b)">y</a></p>';
+          surface.dispatchEvent(new InputEvent("input"));
+        });
+        const markdown = await value();
+        assertEquals(markdown, "[x](/a%20b%28c) [y](https://w.org/A_(b))");
+        await setValue(markdown);
+        assertEquals(
+          await surface.locator("a").evaluateAll((as) =>
+            as.map((a) => a.getAttribute("href"))
+          ),
+          ["/a%20b%28c", "https://w.org/A_(b)"],
+        );
+      },
+    );
+
+    await t.step("keeps updating the toolbar after a move", async () => {
+      await setValue("plain **bold**");
+      await page.evaluate(() => {
+        const editor = document.querySelector("rich-text-editor")!;
+        editor.parentElement!.append(editor);
+      });
+      await surface.locator("strong").click();
+      await page.waitForTimeout(100);
+      assertEquals(
+        await page.getAttribute("[data-tool=bold]", "aria-pressed"),
+        "true",
+      );
+      await page.evaluate(() => {
+        const form = document.querySelector("#rte-demo")!;
+        form.prepend(form.querySelector("rich-text-editor")!);
+      });
+    });
+
+    await t.step("value can be set before the element connects", async () => {
+      const result = await page.evaluate(() => {
+        // deno-lint-ignore no-explicit-any
+        const el = document.createElement("rich-text-editor") as any;
+        el.value = "**early**";
+        document.body.append(el);
+        const out = [el.value, el.querySelector("strong")?.textContent];
+        el.remove();
+        return out;
+      });
+      assertEquals(result, ["**early**", "early"]);
+    });
+
+    await t.step("required blocks submission while empty", async () => {
+      const state = await page.evaluate(() => {
+        // deno-lint-ignore no-explicit-any
+        const el = document.querySelector("rich-text-editor") as any;
+        el.required = true;
+        el.value = "";
+        const empty = [el.checkValidity(), el.validity.valueMissing];
+        el.value = "text";
+        const filled = el.checkValidity();
+        el.required = false;
+        return [...empty, filled];
+      });
+      assertEquals(state, [false, true, true]);
     });
 
     await t.step("submits the Markdown with the form", async () => {

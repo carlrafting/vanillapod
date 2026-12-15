@@ -28,7 +28,10 @@ usage: |
   - `value`: the starting Markdown.
   - `label`: the accessible name of the editor, "Content" by default.
   - `placeholder`: text shown while the editor is empty.
-  - `disabled`, `readonly`: as on a native field.
+  - `disabled`, `readonly`, `required`: as on a native field. A `required`
+    editor that is empty blocks form submission, and `checkValidity()`,
+    `reportValidity()`, `validity` and `validationMessage` work as on a native
+    field.
 
   Properties and events:
 
@@ -90,9 +93,12 @@ usage: |
   HTML and remove unsafe links.
 accessibility: |
   - The editor is a `role="textbox"` with `aria-multiline`, named by `label`.
-  - The toolbar is a `role="toolbar"` with one tab stop. Arrow keys, <kbd>Home</kbd>
-    and <kbd>End</kbd> move between its buttons, and each toggle reports
-    `aria-pressed`.
+  - The toolbar is a `role="toolbar"` with one tab stop, which stays on an
+    enabled button, so a read-only editor or the Markdown view never drops the
+    toolbar from the tab order. Arrow keys, <kbd>Home</kbd> and <kbd>End</kbd>
+    move between its buttons, and each toggle reports `aria-pressed`.
+  - Each button's accessible name starts with its visible text where that text
+    is a word, such as "H2 heading", so speech control can find it.
   - The Markdown view is a plain text area, for anyone who prefers to write
     the syntax directly.
   - The indent and outdent buttons nest list items under the item above, and
@@ -135,30 +141,19 @@ customProperties:
     > Switch to the Markdown view to see the source.
   </rich-text-editor>
   <p><button type="reset">Reset</button></p>
-  <p>Markdown parser: <strong id="rte-parser">built-in</strong></p>
   <pre><code id="rte-output" aria-live="off"></code></pre>
 </form>
 
 <script type="module">
   import { RichTextEditor } from "./rich-text-editor.js";
 
-  // The demo uses marked when it can load, and the built-in parser otherwise.
-  let parser = "built-in";
-  try {
-    const { markedToHtml } = await import("./rich-text-editor-marked.js");
-    RichTextEditor.parser = markedToHtml;
-    parser = "marked";
-  } catch {
-    // keep the built-in parser
-  }
-
+  // The demo uses the built-in parser, so it loads no third-party code.
   if (!customElements.get(RichTextEditor.tagName)) {
     customElements.define(RichTextEditor.tagName, RichTextEditor);
   }
 
   const editor = document.querySelector("rich-text-editor");
   const output = document.getElementById("rte-output");
-  document.getElementById("rte-parser").textContent = parser;
   const show = () => (output.textContent = editor.value);
   editor.addEventListener("input", show);
   editor.form.addEventListener("reset", () => setTimeout(show));

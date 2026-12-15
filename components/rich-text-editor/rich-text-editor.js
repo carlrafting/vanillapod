@@ -160,9 +160,25 @@ function inlineToMarkdown(node) {
   }
   if (tag === "a") {
     const href = node.getAttribute("href");
-    return href ? `[${inner()}](${href})` : inner();
+    return href ? `[${inner()}](${markdownHref(href)})` : inner();
   }
   return inner();
+}
+
+/** Percent-encodes a character of a URL, parentheses included. */
+const percent = (c) =>
+  encodeURIComponent(c).replace(/[()]/g, (p) => p === "(" ? "%28" : "%29");
+
+/**
+ * Writes a link address so the parser reads it back whole: whitespace, angle
+ * brackets and, unless they are balanced one level deep, parentheses are
+ * percent-encoded, which leaves the address the same.
+ */
+function markdownHref(href) {
+  const url = href.trim().replace(/[\s<>]/g, percent);
+  return /^(?:[^()]|\([^()]*\))*$/.test(url)
+    ? url
+    : url.replace(/[()]/g, percent);
 }
 
 const BLOCKS = new Set([
@@ -279,16 +295,20 @@ function inlineChildren(node) {
   return [...node.childNodes].map(inlineToMarkdown).join("");
 }
 
-/** Toolbar buttons: label, shortcut hint and what they do. */
+/**
+ * Toolbar buttons: accessible name, visible text and shortcut. Where the
+ * visible text is a word, the name starts with it, so speech control users can
+ * say what they see (WCAG 2.5.3). Symbols are named for what they do.
+ */
 const TOOLS = [
   { name: "bold", label: "Bold", text: "B", key: "b" },
   { name: "italic", label: "Italic", text: "I", key: "i" },
   { name: "code", label: "Inline code", text: "</>" },
   { name: "link", label: "Link", text: "Link", key: "k" },
-  { name: "h2", label: "Heading", text: "H2" },
-  { name: "h3", label: "Subheading", text: "H3" },
-  { name: "ul", label: "Bulleted list", text: "• List" },
-  { name: "ol", label: "Numbered list", text: "1. List" },
+  { name: "h2", label: "H2 heading", text: "H2" },
+  { name: "h3", label: "H3 subheading", text: "H3" },
+  { name: "ul", label: "List, bulleted", text: "• List" },
+  { name: "ol", label: "List, numbered", text: "1. List" },
   { name: "quote", label: "Quote", text: "“ ”" },
   { name: "pre", label: "Code block", text: "{ }" },
   { name: "outdent", label: "Outdent list item", text: "←", action: true },
@@ -328,12 +348,14 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
    */
   static parser = markdownToHtml;
   static get observedAttributes() {
-    return ["disabled", "readonly", "label", "placeholder"];
+    return ["disabled", "readonly", "required", "label", "placeholder"];
   }
 
   #internals = this.attachInternals?.();
   #initial = "";
   #markdown = "";
+  /** Whether `value` was set before the editor was built. */
+  #preset = false;
   #dirty = false;
   #source = false;
   #toolbar;
@@ -343,13 +365,15 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
   #onSelection = () => this.#syncToolbar();
 
   connectedCallback() {
+    // Added on every connection, since a move to another place in the page
+    // disconnects the element and removes it.
+    document.addEventListener("selectionchange", this.#onSelection);
     if (this.#surface) return;
     this.#initial = this.getAttribute("value") ?? dedent(this.textContent);
     this.replaceChildren();
     this.#build();
-    this.value = this.#initial;
+    this.value = this.#preset ? this.#markdown : this.#initial;
     this.#syncState();
-    document.addEventListener("selectionchange", this.#onSelection);
   }
 
   disconnectedCallback() {
@@ -366,10 +390,16 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
   }
   set value(markdown) {
     this.#markdown = String(markdown ?? "");
+    this.#internals?.setFormValue(this.#markdown);
+    if (!this.#surface) {
+      // Not connected yet: the editor is built with this value.
+      this.#preset = true;
+      return;
+    }
     this.#surface.innerHTML = this.#toHtml(this.#markdown) || "<p><br></p>";
     this.#textarea.value = this.#markdown;
-    this.#internals?.setFormValue(this.#markdown);
     this.#dirty = false;
+    this.#validate();
   }
 
   get name() {
@@ -389,6 +419,40 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
   }
   set readOnly(on) {
     this.toggleAttribute("readonly", on);
+  }
+  get required() {
+    return this.hasAttribute("required");
+  }
+  set required(on) {
+    this.toggleAttribute("required", on);
+  }
+
+  get validity() {
+    return this.#internals?.validity;
+  }
+  get validationMessage() {
+    return this.#internals?.validationMessage ?? "";
+  }
+  get willValidate() {
+    return this.#internals?.willValidate ?? false;
+  }
+  checkValidity() {
+    return this.#internals?.checkValidity() ?? true;
+  }
+  reportValidity() {
+    return this.#internals?.reportValidity() ?? true;
+  }
+
+  /** Reports a missing value when the editor is `required` and empty. */
+  #validate() {
+    if (!this.#internals || !this.#surface) return;
+    if (this.required && !this.#markdown.trim()) {
+      this.#internals.setValidity(
+        { valueMissing: true },
+        "Please fill in this field.",
+        this.#source ? this.#textarea : this.#surface,
+      );
+    } else this.#internals.setValidity({});
   }
 
   /** The HTML of the rich view, for previews. */
@@ -433,7 +497,6 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
       button.tabIndex = -1;
       toolbar.append(button);
     }
-    toolbar.firstElementChild.tabIndex = 0;
     const mode = this.#modeButton = document.createElement("button");
     mode.type = "button";
     mode.className = "rte-mode";
@@ -483,21 +546,23 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     } catch { /* not supported */ }
   }
 
+  /** Whether the editor is disabled, itself or by a disabled fieldset. */
+  #isDisabled() {
+    return this.disabled || this.hasAttribute("data-form-disabled");
+  }
+
   #syncState() {
-    const disabled = this.disabled || this.hasAttribute("data-form-disabled");
+    const disabled = this.#isDisabled();
     const editable = !disabled && !this.readOnly;
     this.#surface.contentEditable = editable ? "true" : "false";
     this.#surface.setAttribute("aria-readonly", String(this.readOnly));
     this.#surface.setAttribute("aria-disabled", String(disabled));
+    this.#surface.setAttribute("aria-required", String(this.required));
     this.#textarea.readOnly = this.readOnly;
     this.#textarea.disabled = disabled;
-    for (const b of this.#toolbar.querySelectorAll("button")) {
-      b.disabled = !editable && b !== this.#modeButton || disabled;
-    }
-    for (const t of ["indent", "outdent"]) {
-      const b = this.#toolbar.querySelector(`[data-tool=${t}]`);
-      if (b && editable) b.disabled = !this.#canMove(t);
-    }
+    this.#textarea.required = this.required;
+    this.#syncButtons();
+    this.#validate();
     const label = this.getAttribute("label") ?? "Content";
     this.#surface.setAttribute("aria-label", label);
     this.#textarea.setAttribute("aria-label", `${label} (Markdown)`);
@@ -510,6 +575,7 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     this.#markdown = markdown;
     this.#dirty = true;
     this.#internals?.setFormValue(markdown);
+    this.#validate();
     this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
   }
 
@@ -530,10 +596,29 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
     this.#textarea.hidden = !this.#source;
     this.#modeButton.setAttribute("aria-pressed", String(this.#source));
     this.dataset.mode = this.#source ? "markdown" : "rich";
-    for (const b of this.#toolbar.querySelectorAll("button[data-tool]")) {
-      b.disabled = this.#source || this.disabled || this.readOnly;
-    }
     this.focus();
+    this.#syncButtons();
+    this.#validate();
+  }
+
+  /**
+   * Enables the buttons that can be used now, and keeps the toolbar's one tab
+   * stop on an enabled button, so Tab can always reach the toolbar.
+   */
+  #syncButtons() {
+    const disabled = this.#isDisabled();
+    const editable = !disabled && !this.readOnly && !this.#source;
+    const buttons = [...this.#toolbar.querySelectorAll("button")];
+    for (const b of buttons) {
+      const tool = b.dataset.tool;
+      if (b === this.#modeButton) b.disabled = disabled;
+      else if (tool === "indent" || tool === "outdent") {
+        b.disabled = !editable || !this.#canMove(tool);
+      } else b.disabled = !editable;
+    }
+    const enabled = buttons.filter((b) => !b.disabled);
+    const stop = enabled.find((b) => b.tabIndex === 0) ?? enabled[0];
+    for (const b of buttons) b.tabIndex = b === stop ? 0 : -1;
   }
 
   /** Roving tabindex and arrow keys, as in the ARIA toolbar pattern. */
@@ -879,12 +964,12 @@ export class RichTextEditor extends (globalThis.HTMLElement ?? class {}) {
       quote: this.#closest("blockquote"),
       pre: this.#closest("pre"),
     };
-    for (const b of this.#toolbar.querySelectorAll("button[data-tool]")) {
-      const tool = b.dataset.tool;
-      if (tool === "indent" || tool === "outdent") {
-        b.disabled = !this.#canMove(tool) || this.disabled || this.readOnly;
-      } else b.setAttribute("aria-pressed", String(!!active[tool]));
+    for (const b of this.#toolbar.querySelectorAll("button[aria-pressed]")) {
+      if (b !== this.#modeButton) {
+        b.setAttribute("aria-pressed", String(!!active[b.dataset.tool]));
+      }
     }
+    this.#syncButtons();
   }
 }
 
