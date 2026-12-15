@@ -9,15 +9,28 @@
   --site-display: Gabarito, system-ui, sans-serif;
   --site-frame: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
   --site-drop: var(--color-brand-brown);
+  /* In dark mode the band is a quiet espresso a step above the page,
+     not a saturated rust brown. */
   --site-butter: light-dark(
     oklch(from var(--color-brand-cream) l c h / 0.55),
-    oklch(from var(--color-brand-brown) 28% c h)
+    oklch(from var(--color-brand-brown) 24% 0.025 h)
   );
   --site-dots: light-dark(
     oklch(from var(--color-brand-brown) l c h / 0.16),
     oklch(from var(--color-brand-cream) l c h / 0.1)
   );
   --site-gutter: max(5vw, 1rem);
+  /* Brown reads as a glow under a dark pane on a dark page, so in dark
+     mode code panes drop a shade darker than the page instead. */
+  --site-code-drop: light-dark(var(--site-drop), oklch(from var(--color-night-950) 9% c h));
+}
+
+/* Registered as a color so light-dark() resolves here, with the page's
+   color scheme, and not inside the code pane, which is always dark. */
+@property --site-code-drop {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }
 
 /* Headings in the page body use the home page's display face. */
@@ -111,7 +124,7 @@
     border: var(--site-frame);
     border-radius: 1rem;
     background-color: var(--color-night-950);
-    box-shadow: 0 4px 0 var(--site-drop);
+    box-shadow: 0 4px 0 var(--site-code-drop);
     color: var(--color-sand-50);
   }
   figcaption {
@@ -217,7 +230,7 @@
     padding: 0.75rlh 1.25rem 0.75rlh 3.5rem;
     border: var(--site-frame);
     border-radius: 1rem;
-    background-color: light-dark(oklch(from var(--color-brand-cream) l c h / 0.7), oklch(from var(--color-brand-brown) 30% c h));
+    background-color: light-dark(oklch(from var(--color-brand-cream) l c h / 0.7), oklch(from var(--color-brand-brown) 26% 0.03 h));
     box-shadow: 0 4px 0 var(--site-drop);
     color: var(--color-text);
   }
