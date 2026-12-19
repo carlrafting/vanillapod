@@ -12,6 +12,11 @@ layout: ./page.vto
 <link rel="stylesheet" href="/assets/components.css" media="screen">
 
 <div class="component-list flow">
+  <div class="component-search" hidden>
+    <label for="component-search">Search components</label>
+    <input id="component-search" type="search" placeholder="Search by name, description or tag" aria-controls="component-grid">
+  </div>
+
   <nav class="component-filter" aria-label="Filter components by tag">
     <ul>
       <li><a href="/components/" {{ if !tag }}aria-current="page"{{ /if }}>All</a></li>
@@ -24,10 +29,11 @@ layout: ./page.vto
   </nav>
 
   <p class="component-count">
-    {{ shown.length }} {{ shown.length === 1 ? "component" : "components" }}{{ if tag }} tagged <strong>{{ tag }}</strong>{{ /if }}
+    <span class="component-count-default">{{ shown.length }} {{ shown.length === 1 ? "component" : "components" }}{{ if tag }} tagged <strong>{{ tag }}</strong>{{ /if }}</span>
+    <span class="component-search-results" role="status"></span>
   </p>
 
-  <ul class="component-grid">
+  <ul id="component-grid" class="component-grid">
     {{ for component of shown }}
       <li class="component-card">
         {{ set preview = component.url |> componentPreview }}
@@ -52,3 +58,5 @@ layout: ./page.vto
 
   {{ content }}
 </div>
+
+<script type="module" src="/assets/component-search.js"></script>
