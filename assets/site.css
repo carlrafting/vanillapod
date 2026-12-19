@@ -9,6 +9,10 @@
   --site-display: Gabarito, system-ui, sans-serif;
   --site-frame: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
   --site-drop: var(--color-brand-cream);
+  --site-card-drop: light-dark(
+    var(--color-brand-brown),
+    oklch(from var(--color-night-950) 9% c h)
+  );
   /* In dark mode the band is a quiet espresso a step above the page,
      not a saturated rust brown. */
   --site-butter: light-dark(
@@ -175,7 +179,7 @@
     border: var(--site-frame);
     border-radius: 1rem;
     background-color: var(--color-bg);
-    box-shadow: 0 4px 0 var(--site-drop);
+    box-shadow: 0 4px 0 var(--site-card-drop);
     font-family: var(--site-display);
     font-size: 1.375rem;
     font-weight: 800;
@@ -187,7 +191,7 @@
   a:focus-visible {
     text-decoration: none;
     translate: 0 -2px;
-    box-shadow: 0 6px 0 var(--site-drop);
+    box-shadow: 0 6px 0 var(--site-card-drop);
   }
   span {
     display: block;
@@ -234,7 +238,7 @@
     border-radius: 1rem;
     background-color: light-dark(oklch(from var(--color-brand-cream) l c h /
       0.7), oklch(from var(--color-brand-brown) 26% 0.03 h));
-    box-shadow: 0 4px 0 var(--site-drop);
+    box-shadow: 0 4px 0 var(--site-card-drop);
     color: var(--color-text);
   }
   :scope > * {

@@ -100,6 +100,17 @@
     text-decoration: underline;
   }
 
+  a:not([class]):not(:where(.docs-pager *)) {
+    color: var(--color-accent);
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.16em;
+  }
+
+  a:not([class]):not(:where(.docs-pager *)):hover,
+  a:not([class]):not(:where(.docs-pager *)):focus-visible {
+    text-decoration-thickness: 0.16em;
+  }
+
   pre {
     overflow-x: auto;
   }

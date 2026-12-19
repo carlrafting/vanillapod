@@ -37,6 +37,106 @@ Deno.test("Component pages in Chromium", async (t) => {
       await page.waitForURL(`${baseURL}/components/tabs/`);
     });
 
+    await t.step("card shadows match each theme", async () => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`${baseURL}/components/`);
+      const card = page.locator(".component-card").first();
+      const link = card.locator("h2 a");
+
+      for (const theme of ["light", "dark"]) {
+        await page.mouse.move(0, 0);
+        await page.evaluate((value) => {
+          document.documentElement.dataset.theme = value;
+        }, theme);
+        const expected = await page.evaluate((value) => {
+          const sample = document.createElement("div");
+          sample.style.boxShadow = value === "light"
+            ? "0 4px 0 var(--color-brand-brown)"
+            : "0 4px 0 oklch(from var(--color-night-950) 9% c h)";
+          document.body.append(sample);
+          const shadow = getComputedStyle(sample).boxShadow;
+          sample.remove();
+          return shadow;
+        }, theme);
+        assertEquals(
+          await card.evaluate((element) => getComputedStyle(element).boxShadow),
+          expected,
+        );
+        await link.hover();
+        assertEquals(
+          await card.evaluate((element) => getComputedStyle(element).boxShadow),
+          expected.replace(" 4px ", " 7px "),
+        );
+      }
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    });
+
+    await t.step("search filters cards and restores the list", async () => {
+      await page.goto(`${baseURL}/components/`);
+      const cards = page.locator(".component-card");
+      const visibleCards = page.locator(".component-card:visible");
+      const total = await cards.count();
+      const search = page.getByRole("searchbox", { name: "Search components" });
+      const results = page.locator(".component-search-results");
+
+      await search.fill("  TaBs  ");
+      assertEquals(await visibleCards.count(), 1);
+      assertEquals(await visibleCards.locator("h2").innerText(), "Tabs");
+      assertEquals(await results.innerText(), "1 component found");
+
+      await search.fill("clipboard");
+      assertEquals(await visibleCards.locator("h2").innerText(), "Copy Button");
+      await search.fill("disclosure");
+      assert(
+        (await visibleCards.locator("h2").allInnerTexts()).includes(
+          "Accordion",
+        ),
+      );
+      await search.fill("nonexistent component");
+      assertEquals(await visibleCards.count(), 0);
+      assertEquals(await results.innerText(), "0 components found");
+
+      await search.fill("");
+      assertEquals(await visibleCards.count(), total);
+      assertEquals(await results.textContent(), "");
+      assertStringIncludes(
+        await page.locator(".component-count").innerText(),
+        `${total} components`,
+      );
+    });
+
+    await t.step("search stays within the selected tag", async () => {
+      await page.goto(`${baseURL}/components/tags/javascript/`);
+      const search = page.getByRole("searchbox", { name: "Search components" });
+      await search.fill("tabs");
+      assertEquals(
+        await page.locator(".component-card:visible h2").innerText(),
+        "Tabs",
+      );
+      await search.fill("accordion");
+      assertEquals(await page.locator(".component-card:visible").count(), 0);
+      await search.fill("");
+      assertStringIncludes(
+        await page.locator(".component-count").innerText(),
+        "tagged javascript",
+      );
+    });
+
+    await t.step("the component list works without JavaScript", async () => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const noScriptPage = await context.newPage();
+        await noScriptPage.goto(`${baseURL}/components/`);
+        assert(!(await noScriptPage.locator(".component-search").isVisible()));
+        assert(
+          (await noScriptPage.locator(".component-card:visible").count()) >= 20,
+        );
+        assert(await noScriptPage.locator(".component-count").isVisible());
+      } finally {
+        await context.close();
+      }
+    });
+
     await t.step("a tag link filters the list", async () => {
       await page.goto(`${baseURL}/components/`);
       const all = await page.locator(".component-card").count();

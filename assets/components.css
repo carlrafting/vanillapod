@@ -24,6 +24,28 @@
   }
 }
 
+@scope (.component-search) {
+  :scope {
+    display: grid;
+    gap: 0.5rem;
+    max-inline-size: 32rem;
+  }
+  :scope[hidden] {
+    display: none;
+  }
+  label {
+    font-weight: 600;
+  }
+  input {
+    min-inline-size: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
+}
+
 /* A component's page. Its sections are spaced apart, and so is the
    content inside each one. */
 @scope (.component-page) {
@@ -112,12 +134,15 @@
     border: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
     border-radius: 1.125rem;
     background-color: var(--color-bg);
-    box-shadow: 0 4px 0 var(--color-brand-brown);
+    box-shadow: 0 4px 0 var(--site-card-drop);
     transition: translate 120ms ease, box-shadow 120ms ease;
+  }
+  :scope[hidden] {
+    display: none;
   }
   :scope:has(h2 a:hover, h2 a:focus-visible) {
     translate: 0 -3px;
-    box-shadow: 0 7px 0 var(--color-brand-brown);
+    box-shadow: 0 7px 0 var(--site-card-drop);
   }
   h2 {
     padding-inline: 0.25rem;

@@ -22,11 +22,150 @@ Deno.test("Docs pages in Chromium", async (t) => {
     await t.step("the sidebar lists every page in order", async () => {
       await page.goto(`${baseURL}/docs/`);
       const links = page.locator(".docs-nav a");
-      assertEquals(await links.allInnerTexts(), pages.map(([, title]) => title));
+      assertEquals(
+        await links.allInnerTexts(),
+        pages.map(([, title]) => title),
+      );
       assertEquals(
         await page.locator(".docs-nav [aria-current=page]").innerText(),
         "Introduction",
       );
+    });
+
+    await t.step("prose links have distinct styling", async () => {
+      await page.goto(`${baseURL}/docs/contributing/`);
+      const internal = page.locator(
+        ".docs-content a[href='/docs/using-components/']",
+      ).first();
+      const external = page.locator(".docs-content a[href='https://deno.com']")
+        .first();
+
+      for (const link of [internal, external]) {
+        assertEquals(
+          await link.evaluate((element) => {
+            const style = getComputedStyle(element);
+            const sample = document.createElement("span");
+            sample.style.color = "var(--color-accent)";
+            element.append(sample);
+            const accent = getComputedStyle(sample).color;
+            sample.remove();
+            return {
+              usesAccent: style.color === accent,
+              decoration: style.textDecorationLine,
+              hasOffset: parseFloat(style.textUnderlineOffset) > 0,
+              indicator: getComputedStyle(element, "::after").content,
+            };
+          }),
+          {
+            usesAccent: true,
+            decoration: "underline",
+            hasOffset: true,
+            indicator: "none",
+          },
+        );
+      }
+      const thickness = () =>
+        internal.evaluate((link) =>
+          parseFloat(getComputedStyle(link).textDecorationThickness)
+        );
+      const defaultThickness = await thickness();
+      await internal.hover();
+      assert(await thickness() > defaultThickness);
+      await page.mouse.move(0, 0);
+      await internal.focus();
+      assert(await thickness() > defaultThickness);
+      assertEquals(
+        await internal.evaluate((link) => {
+          const absolute = link.cloneNode(true) as HTMLAnchorElement;
+          absolute.href = new URL(absolute.href).href;
+          link.after(absolute);
+          const content = getComputedStyle(absolute, "::after").content;
+          absolute.remove();
+          return content;
+        }),
+        "none",
+      );
+      await page.goto(`${baseURL}/docs/state/`);
+      const previous = page.locator(".docs-pager a[rel='prev']");
+      const pagerStyle = () =>
+        previous.evaluate((link) => ({
+          usesInheritedColor: getComputedStyle(link).color ===
+            getComputedStyle(link.parentElement!).color,
+          thickness: getComputedStyle(link).textDecorationThickness,
+          decoration: getComputedStyle(link).textDecorationLine,
+        }));
+      const expectedPagerStyle = {
+        usesInheritedColor: true,
+        thickness: "auto",
+        decoration: "none",
+      };
+      assertEquals(await pagerStyle(), expectedPagerStyle);
+      await previous.hover();
+      assertEquals(await pagerStyle(), expectedPagerStyle);
+      await page.mouse.move(0, 0);
+      await previous.focus();
+      assertEquals(await pagerStyle(), expectedPagerStyle);
+      const next = page.locator(".docs-pager a[rel='next']");
+      assertEquals(
+        await next.evaluate((link) => {
+          const sample = document.createElement("span");
+          sample.style.color = "var(--color-brown-900)";
+          link.append(sample);
+          const color = getComputedStyle(sample).color;
+          sample.remove();
+          return {
+            usesTileColor: getComputedStyle(link).color === color,
+            thickness: getComputedStyle(link).textDecorationThickness,
+            decoration: getComputedStyle(link).textDecorationLine,
+          };
+        }),
+        { usesTileColor: true, thickness: "auto", decoration: "none" },
+      );
+    });
+
+    await t.step("callout and pager shadows match each theme", async () => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`${baseURL}/docs/getting-started/`);
+      const callout = page.locator(".docs-content blockquote").first();
+      const next = page.locator(".docs-pager a[rel='next']");
+
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate((value) => {
+          document.documentElement.dataset.theme = value;
+        }, theme);
+        const expected = await page.evaluate((value) => {
+          const sample = document.createElement("div");
+          sample.style.boxShadow = value === "light"
+            ? "0 4px 0 var(--color-brand-brown)"
+            : "0 4px 0 oklch(from var(--color-night-950) 9% c h)";
+          document.body.append(sample);
+          const shadow = getComputedStyle(sample).boxShadow;
+          sample.remove();
+          return shadow;
+        }, theme);
+
+        assertEquals(
+          await callout.evaluate((el) => getComputedStyle(el).boxShadow),
+          expected,
+        );
+        await page.mouse.move(0, 0);
+        await next.blur();
+        await page.waitForTimeout(200);
+        assertEquals(
+          await next.evaluate((el) => getComputedStyle(el).boxShadow),
+          expected,
+        );
+        await next.hover();
+        await page.waitForTimeout(200);
+        const hoveredShadow = await next.evaluate((el) =>
+          getComputedStyle(el).boxShadow
+        );
+        assert(
+          hoveredShadow === expected ||
+            hoveredShadow === expected.replace(" 4px ", " 6px "),
+        );
+      }
+      await page.emulateMedia({ reducedMotion: "no-preference" });
     });
 
     await t.step("Next walks through every page", async () => {
