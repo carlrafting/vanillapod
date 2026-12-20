@@ -312,6 +312,7 @@
   /* A neutral light footer balances the home page's tangerine band. */
   main:has(> .home-examples) + .site-footer {
     margin-block-start: 0;
+    border-block-start-color: light-dark(transparent, var(--color-night-700));
     background-color: light-dark(
       var(--color-bg),
       oklch(from var(--color-brand-brown) 24% 0.025 h)

@@ -30,20 +30,28 @@ Deno.test("Docs pages in Chromium", async (t) => {
           const homeColors = await page.evaluate(() => ({
             footer: getComputedStyle(document.querySelector(".site-footer")!)
               .backgroundColor,
+            border: getComputedStyle(document.querySelector(".site-footer")!)
+              .borderBlockStartColor,
             page: getComputedStyle(document.documentElement).backgroundColor,
           }));
           await page.goto(`${baseURL}/docs/`);
           await page.evaluate((value) => {
             document.documentElement.dataset.theme = value;
           }, theme);
-          const docsFooter = await page.locator(".site-footer").evaluate((el) =>
-            getComputedStyle(el).backgroundColor
-          );
+          const docsFooter = await page.locator(".site-footer").evaluate((
+            el,
+          ) => ({
+            background: getComputedStyle(el).backgroundColor,
+            border: getComputedStyle(el).borderBlockStartColor,
+          }));
           if (theme === "light") {
             assertEquals(homeColors.footer, homeColors.page);
-            assert(homeColors.footer !== docsFooter);
+            assert(homeColors.footer !== docsFooter.background);
+            assertEquals(homeColors.border, "rgba(0, 0, 0, 0)");
+            assert(homeColors.border !== docsFooter.border);
           } else {
-            assertEquals(homeColors.footer, docsFooter);
+            assertEquals(homeColors.footer, docsFooter.background);
+            assertEquals(homeColors.border, docsFooter.border);
           }
         }
       },
