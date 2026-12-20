@@ -1,41 +1,55 @@
 ---
 title: "Code Highlight"
-description: "Code examples with syntax highlighting, done at build time."
+description: "Display code examples with syntax highlighting."
 tags: [typography, css]
 usage: |
-  Wrap a `<pre><code>` block in `<code-highlight>` and give the code a Prism
-  language class, such as `language-js`. This wrapper does not highlight code
-  or load Prism: your site must run Prism over the markup and load a Prism theme
-  to color its tokens.
+  Use this component to display code on a web page. The `<code-highlight>`
+  wrapper does not highlight code by itself, and its stylesheet does not
+  include highlighting colors. You also need a syntax highlighter: a tool
+  that recognizes parts of code, such as keywords and strings, and colors
+  them.
 
-  Add markup like this to your page:
+  The example below uses [Prism](https://prismjs.com/), a separate syntax
+  highlighting library. You don't need to install packages or set up a build
+  tool: copy this complete example into an HTML file and open it in a browser
+  with an internet connection.
 
   ```html
-  <code-highlight>
-    <pre><code class="language-js">function greet(name) {
+  <!doctype html>
+  <html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Code example</title>
+    <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism.min.css">
+    <script defer
+    src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
+  </head>
+  <body>
+    <code-highlight>
+      <pre><code class="language-js">function greet(name) {
     return `Hello, ${name}!`;
   }
 
   console.log(greet("world"));</code></pre>
-  </code-highlight>
+    </code-highlight>
+  </body>
+  </html>
   ```
 
-  To use it on a static page, include Prism's theme and JavaScript bundle once.
-  This pinned Prism bundle includes the JavaScript grammar and highlights
-  `language-js` blocks when the page loads; host the files yourself if you
-  prefer not to use a CDN:
+  The `<link>` loads the colors, and the `<script>` loads Prism. Prism finds
+  the `language-js` class and highlights the JavaScript when the page loads.
+  Add those two lines only once per page, then add as many code blocks as you
+  need. In code placed inside HTML, write `<` as `&lt;` and `&` as `&amp;`
+  so the browser displays them instead of treating them as markup.
 
-  ```html
-  <link rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism.min.css">
-  <script defer
-  src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
-  ```
-
-  If you add code after the page loads, call `Prism.highlightAll()` after
-  inserting it. This docs site instead runs Prism during its Lume build and
-  loads the theme from its page layout. Without a Prism highlighter and theme,
-  the wrapper displays ordinary unhighlighted code.
+  The example loads Prism from a content delivery network (CDN), a server that
+  hosts files for websites. You can instead download and host Prism yourself.
+  For other languages or color themes, see
+  [Prism's download page](https://prismjs.com/download.html); the language
+  must be included in your Prism download and match the class on `<code>`.
+  If you add a code block after the page loads, call `Prism.highlightAll()`
+  after inserting it.
 accessibility: |
   - Make sure the highlighting colors keep enough contrast with the background.
   - Long lines scroll horizontally; keep examples short so they can be read

@@ -232,8 +232,9 @@ Deno.test("Component pages in Chromium", async (t) => {
         assertEquals(await code.getAttribute("class"), "language-js");
         assert((await code.locator(".token").count()) > 0);
 
-        const usage = await page.locator('[aria-labelledby="usage"]').innerText();
-        assertStringIncludes(usage, "does not highlight code");
+        const usage = await page.locator('[aria-labelledby="usage"]')
+          .innerText();
+        assertStringIncludes(usage, "does not highlight code by itself");
         assertStringIncludes(usage, "Prism.highlightAll()");
       },
     );
