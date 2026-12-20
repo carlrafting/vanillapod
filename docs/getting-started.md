@@ -1,31 +1,31 @@
 ---
 title: Getting started
-description: Install @vanillapod/dom and render your first element.
+description: Set up @vanillapod/dom and render your first element.
 order: 1
 ---
 
-`@vanillapod/dom` runs in the browser and needs a `document`. Its source is
-plain JavaScript with JSDoc types, so you can import it as it is.
+`@vanillapod/dom` runs in the browser and requires a `document`. Its source is
+plain JavaScript with JSDoc types, so you can use it without a build step.
 
-> **Status:** `@vanillapod/dom` has not been published to JSR yet (its version
-> is `0.0.0`), so the Deno and bundler commands below will not resolve until the
-> first release. The CDN URL works for any commit that contains `dom/`.
+> **Before you install:** `@vanillapod/dom` is not published to JSR yet, so the
+> Deno and bundler commands below will not resolve until the first release. The
+> CDN URL works now with any commit that contains `dom/`.
 
 ## Install
 
 ### CDN (jsDelivr)
 
-Load the entry point as an ES module. Pin a commit or a tag: jsDelivr caches
+Load the entry point as an ES module. Pin a commit or tag: jsDelivr caches
 branch names, so they may be out of date.
 
 ```html
 <script type="module">
-import {
-  button,
-  render,
-} from "https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@<commit-or-tag>/dom/main.js";
+  import {
+    button,
+    render,
+  } from "https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@<commit-or-tag>/dom/main.js";
 
-render([button({ onclick: () => alert("hi") }, "Say hi")], document.body);
+  render([button({ onclick: () => alert("hi") }, "Say hi")], document.body);
 </script>
 ```
 

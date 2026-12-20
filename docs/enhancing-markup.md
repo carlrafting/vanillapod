@@ -4,9 +4,9 @@ description: Add behavior to elements that are already in the page with enhance(
 order: 3
 ---
 
-Most of a page is often written as HTML, by hand or by a server. Rather than
-recreating it in JavaScript, `enhance()` adds props, listeners and children to
-the elements that are already there.
+Write most of a page as HTML, by hand or on the server. Then use `enhance()` to
+add props, listeners and children to those existing elements instead of
+recreating the markup in JavaScript.
 
 ## enhance()
 
@@ -33,16 +33,16 @@ element: `on<event>` adds a listener, `dataset` is merged, `class` sets the
 class attribute, keys with a dash become attributes, and everything else is
 assigned as a property.
 
-Write the HTML so that it works before the script runs, for example a form that
-submits to the server or a link that goes somewhere. Then `enhance()` makes it
-better, and the page still works if the script fails to load.
+Keep the HTML useful before JavaScript runs. A form should still submit to the
+server, and a link should still lead somewhere. `enhance()` adds behavior; it
+does not become a requirement for the page to work.
 
 ## Event listeners
 
 A listener can be a function, as in `onclick: save`. It can also be:
 
-- **A `[handler, options]` pair.** The options are passed to
-  `addEventListener`, so you can use `once`, `capture`, `passive` or `signal`:
+- **A `[handler, options]` pair.** The options are passed to `addEventListener`,
+  so you can use `once`, `capture`, `passive` or `signal`:
 
   ```js
   const controller = new AbortController();
@@ -110,8 +110,8 @@ enhance(document.querySelectorAll("[data-copy]"), {
 
 - Every element gets the same listener, so use `event.currentTarget` inside it
   to find out which element the event is for.
-- Children must be strings or numbers, and each element gets its own copy. A
-  DOM node can only be in one place, so passing one with a list throws a
+- Children must be strings or numbers, and each element gets its own copy. A DOM
+  node can only be in one place, so passing one with a list throws a
   `TypeError`.
 - Every entry must be an element. If one isn't, `enhance()` throws before
   changing any of them.

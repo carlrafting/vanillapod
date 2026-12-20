@@ -1,24 +1,27 @@
 ---
 title: Using components
-description: Add a vanillapod component to your page, with its styles and, where it has one, its module.
+description: Add a component to your page, including its styles and optional module.
 order: 5
 ---
 
-Each [component](/components/) is a folder of plain files: the markup to write,
-a `styles.css` file and, when the component needs behavior, a small ES module
-named after the folder. Every component page has a demo, an install snippet,
-usage notes, the custom properties you can set and the full source.
+Each [component](/components/) is a folder of plain files: markup, a
+`styles.css` file and, when behavior is needed, a small ES module named after
+the folder. Every component page includes a demo, an install snippet, usage
+notes, customizable CSS properties and source code.
 
 ## Getting the files
 
-There is no build step, so any way of getting the files onto your page works.
-Pick one:
+There is no build step, so you can add the files in the way that fits your site:
 
-- **Load them from a CDN (recommended).** jsDelivr serves the repository's files directly.
-  Pin the URL to a tag or commit so a later change can't break your page:
+- **Load them from a CDN (recommended).** jsDelivr serves the repository's files
+  directly. Pin the URL to a tag or commit so a later change can't break your
+  page:
 
   ```html
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@<tag-or-commit>/components/tabs/styles.css">
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/carlrafting/vanillapod@<tag-or-commit>/components/tabs/styles.css"
+  >
   ```
 
   The Install section on each component page has the exact snippet.
@@ -47,8 +50,8 @@ those, the markup and the stylesheet are all you need.
 ## 2. Write the markup
 
 Copy the markup from the component's page. Components that add behavior find
-their elements by a class or a `data-*` attribute, which the page documents.
-For example, tabs use the `.tabs` class.
+their elements by a class or a `data-*` attribute, which the page documents. For
+example, tabs use the `.tabs` class.
 
 ## 3. Add the behavior
 
@@ -77,8 +80,8 @@ initTabs(document.querySelector("#settings"), ".settings-tabs");
 ```
 
 It is safe to call an init function again, for example after your code inserts
-more markup. Elements that were already enhanced are skipped, so they never get a
-second set of listeners:
+more markup. Elements that were already enhanced are skipped, so they never get
+a second set of listeners:
 
 ```js
 list.insertAdjacentHTML("beforeend", newTabsMarkup);
@@ -117,9 +120,9 @@ showToast("Saved", { variant: "success", timeout: 3000 });
 ## Resolving @vanillapod/dom
 
 Tabs, tooltip, toast and validation summary import `@vanillapod/dom` by its
-package name. In Deno, `components/deno.json` maps that name to the local
-`dom/` package. In the browser, add an import map before your first module
-script so the name resolves to wherever you serve `dom/main.js`:
+package name. In Deno, `components/deno.json` maps that name to the local `dom/`
+package. In the browser, add an import map before your first module script so
+the name resolves to wherever you serve `dom/main.js`:
 
 ```html
 <script type="importmap">
