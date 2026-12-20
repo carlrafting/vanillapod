@@ -19,6 +19,36 @@ Deno.test("Docs pages in Chromium", async (t) => {
   try {
     const page = await browser.newPage();
 
+    await t.step(
+      "home footer balances the orange band in light mode",
+      async () => {
+        for (const theme of ["light", "dark"]) {
+          await page.goto(`${baseURL}/`);
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const homeColors = await page.evaluate(() => ({
+            footer: getComputedStyle(document.querySelector(".site-footer")!)
+              .backgroundColor,
+            page: getComputedStyle(document.documentElement).backgroundColor,
+          }));
+          await page.goto(`${baseURL}/docs/`);
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const docsFooter = await page.locator(".site-footer").evaluate((el) =>
+            getComputedStyle(el).backgroundColor
+          );
+          if (theme === "light") {
+            assertEquals(homeColors.footer, homeColors.page);
+            assert(homeColors.footer !== docsFooter);
+          } else {
+            assertEquals(homeColors.footer, docsFooter);
+          }
+        }
+      },
+    );
+
     await t.step("the sidebar lists every page in order", async () => {
       await page.goto(`${baseURL}/docs/`);
       const links = page.locator(".docs-nav a");
