@@ -36,6 +36,24 @@ Deno.test("Tasks example app in Chromium", async (t) => {
     );
 
   try {
+    await t.step("uses the shared docs page layout and styles", async () => {
+      const { context, page } = await openApp();
+      try {
+        assertEquals(await page.locator(".site-header").count(), 1);
+        assertEquals(await page.locator(".site-footer").count(), 1);
+        assertEquals(
+          await page.locator('link[href="/assets/site.css"]').count(),
+          1,
+        );
+        assertEquals(
+          await page.locator('link[href="/examples/tasks/styles.css"]').count(),
+          1,
+        );
+      } finally {
+        await context.close();
+      }
+    });
+
     await t.step("shows the empty state when there are no tasks", async () => {
       const { context, page } = await openApp();
       try {

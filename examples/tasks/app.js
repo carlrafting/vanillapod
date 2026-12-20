@@ -7,7 +7,6 @@ import {
   input,
   label,
   li,
-  main,
   p,
   render,
   section,
@@ -116,7 +115,7 @@ taskCard.append(
   ),
 );
 
-const appContent = main(
+const appContent = div(
   { className: "app-shell" },
   header(
     { className: "app-header" },
