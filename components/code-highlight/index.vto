@@ -3,9 +3,39 @@ title: "Code Highlight"
 description: "Code examples with syntax highlighting, done at build time."
 tags: [typography, css]
 usage: |
-  Write a fenced code block in Markdown with a language name, for example
-  ` ```php `, inside a `<code-highlight>` element. The site build highlights it
-  with Prism, so no JavaScript runs in the browser.
+  Wrap a `<pre><code>` block in `<code-highlight>` and give the code a Prism
+  language class, such as `language-js`. This wrapper does not highlight code
+  or load Prism: your site must run Prism over the markup and load a Prism theme
+  to color its tokens.
+
+  Add markup like this to your page:
+
+  ```html
+  <code-highlight>
+    <pre><code class="language-js">function greet(name) {
+    return `Hello, ${name}!`;
+  }
+
+  console.log(greet("world"));</code></pre>
+  </code-highlight>
+  ```
+
+  To use it on a static page, include Prism's theme and JavaScript bundle once.
+  This pinned Prism bundle includes the JavaScript grammar and highlights
+  `language-js` blocks when the page loads; host the files yourself if you
+  prefer not to use a CDN:
+
+  ```html
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism.min.css">
+  <script defer
+  src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
+  ```
+
+  If you add code after the page loads, call `Prism.highlightAll()` after
+  inserting it. This docs site instead runs Prism during its Lume build and
+  loads the theme from its page layout. Without a Prism highlighter and theme,
+  the wrapper displays ordinary unhighlighted code.
 accessibility: |
   - Make sure the highlighting colors keep enough contrast with the background.
   - Long lines scroll horizontally; keep examples short so they can be read
