@@ -2,6 +2,9 @@ import { assert, assertEquals } from "@std/assert";
 import { chromium } from "playwright";
 import { baseURL, startServer } from "./helpers.ts";
 
+const packageVersion = (path: string) =>
+  JSON.parse(Deno.readTextFileSync(new URL(path, import.meta.url))).version;
+
 const pages = [
   ["/docs/", "Introduction"],
   ["/docs/getting-started/", "Getting started"],
@@ -18,6 +21,18 @@ Deno.test("Docs pages in Chromium", async (t) => {
 
   try {
     const page = await browser.newPage();
+
+    await t.step("the home page shows package versions", async () => {
+      await page.goto(`${baseURL}/`);
+      assertEquals(
+        await page.locator(".home-package-version").allInnerTexts(),
+        [
+          `v${packageVersion("../../dom/deno.json")}`,
+          `v${packageVersion("../../state/deno.json")}`,
+          `v${packageVersion("../../components/deno.json")}`,
+        ],
+      );
+    });
 
     await t.step("the sidebar lists every page in order", async () => {
       await page.goto(`${baseURL}/docs/`);
