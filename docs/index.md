@@ -1,27 +1,25 @@
 ---
 title: Introduction
-description: Tools and utilities that add behavior on top of the HTML you already have.
+description: A lightweight toolkit for adding behavior to HTML without replacing it.
 order: 0
 ---
 
-Vanillapod is a set of tools for building robust front-ends with the web
-platform. Rather than replacing your HTML with a framework, it extends and
-augments it, like a layer of enhancement on top of the markup you already have.
+Vanillapod gives you small tools for building front-ends with the web platform.
+Instead of replacing your HTML with a framework, it adds behavior on top of the
+markup you already have.
 
-Everything is plain HTML, CSS and JavaScript modules with JSDoc types. There is
-no build step: load the files from a CDN, import them in Deno, or let your
-bundler pick them up.
+Use plain HTML, CSS and JavaScript modules with JSDoc types. There is no build
+step: load a file from a CDN, import it in Deno, or let your bundler resolve it.
 
 ## What's included
 
-- **`@vanillapod/dom`**: small DOM helpers to create elements (`div`, `button`,
-  `h("section.card")`) and enhance elements already in the page (`enhance`).
-- **`@vanillapod/state`**: granular reactive state (`signal`, `effect`,
-  `derived`, `store`). It has no DOM dependency, so it pairs with
-  `@vanillapod/dom` or works on its own.
-- **Components**: accessible building blocks such as tabs, dialogs, toasts and
-  tooltips. Each one is plain markup and CSS, plus a small module when it needs
-  behavior. Browse them on the [components page](/components/).
+- **`@vanillapod/dom`** creates elements with helpers such as `div`, `button`
+  and `h("section.card")`, and enhances existing markup with `enhance`.
+- **`@vanillapod/state`** keeps data in sync with signals, effects, derived
+  values and stores. It has no DOM dependency, so you can pair it with
+  `@vanillapod/dom` or use it on its own.
+- **Components** adds accessible tabs, dialogs, toasts and tooltips to plain
+  markup. Browse [the component library](/components/) for demos and source.
 
 ## Where to go next
 
