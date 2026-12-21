@@ -266,9 +266,12 @@
       gap: 0.75rlh 2rem;
       margin: 2rlh -1rem -1lh;
       padding: 1.75rlh max(5vw, 1rem);
-      border-block-start: 2px solid light-dark(var(--color-brown-900), var(--color-night-700));
+      border-block-start: 2px solid light-dark(
+        oklch(from var(--color-brown-900) l c h / 0.35),
+        var(--color-night-700)
+      );
       background-color: light-dark(
-        oklch(from var(--color-brand-cream) l c h / 0.6),
+        oklch(from var(--color-brand-cream) l c h / 0.35),
         oklch(from var(--color-brand-brown) 24% 0.025 h)
       );
     }
@@ -306,9 +309,14 @@
       }
     }
   }
-  /* The home page ends on its tangerine band, so the footer joins it. */
+  /* A neutral light footer balances the home page's tangerine band. */
   main:has(> .home-examples) + .site-footer {
     margin-block-start: 0;
+    border-block-start-color: light-dark(transparent, var(--color-night-700));
+    background-color: light-dark(
+      var(--color-bg),
+      oklch(from var(--color-brand-brown) 24% 0.025 h)
+    );
   }
 
   @scope (.logo) {

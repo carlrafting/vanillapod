@@ -22,6 +22,43 @@ Deno.test("Docs pages in Chromium", async (t) => {
   try {
     const page = await browser.newPage();
 
+    await t.step(
+      "home footer balances the orange band in light mode",
+      async () => {
+        for (const theme of ["light", "dark"]) {
+          await page.goto(`${baseURL}/`);
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const homeColors = await page.evaluate(() => ({
+            footer: getComputedStyle(document.querySelector(".site-footer")!)
+              .backgroundColor,
+            border: getComputedStyle(document.querySelector(".site-footer")!)
+              .borderBlockStartColor,
+            page: getComputedStyle(document.documentElement).backgroundColor,
+          }));
+          await page.goto(`${baseURL}/docs/`);
+          await page.evaluate((value) => {
+            document.documentElement.dataset.theme = value;
+          }, theme);
+          const docsFooter = await page.locator(".site-footer").evaluate((
+            el,
+          ) => ({
+            background: getComputedStyle(el).backgroundColor,
+            border: getComputedStyle(el).borderBlockStartColor,
+          }));
+          if (theme === "light") {
+            assertEquals(homeColors.footer, homeColors.page);
+            assert(homeColors.footer !== docsFooter.background);
+            assertEquals(homeColors.border, "rgba(0, 0, 0, 0)");
+            assert(homeColors.border !== docsFooter.border);
+          } else {
+            assertEquals(homeColors.footer, docsFooter.background);
+            assertEquals(homeColors.border, docsFooter.border);
+          }
+        }
+      },
+    );
     await t.step("the home page shows package versions", async () => {
       await page.goto(`${baseURL}/`);
       assertEquals(
