@@ -224,6 +224,21 @@ Deno.test("Component pages in Chromium", async (t) => {
       },
     );
 
+    await t.step(
+      "code highlight demos Prism-highlighted JavaScript",
+      async () => {
+        await page.goto(`${baseURL}/components/code-highlight/`);
+        const code = page.locator(".component-demo code");
+        assertEquals(await code.getAttribute("class"), "language-js");
+        assert((await code.locator(".token").count()) > 0);
+
+        const usage = await page.locator('[aria-labelledby="usage"]')
+          .innerText();
+        assertStringIncludes(usage, "does not highlight code by itself");
+        assertStringIncludes(usage, "Prism.highlightAll()");
+      },
+    );
+
     await t.step("previous and next links walk the list in order", async () => {
       await page.goto(`${baseURL}/components/tabs/`);
       assertEquals(
