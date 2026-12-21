@@ -1,13 +1,13 @@
 ---
 title: State and effects
-description: Keep the page in sync with your data using signals, derived values, stores and effects.
+description: Keep the page in sync with signals, derived values, stores and effects.
 order: 4
 ---
 
-`@vanillapod/state` is a small, granular reactivity system. You keep data in
-**signals** or a **store**, and write **effects** that read it and update the
-DOM. When the data changes, only the effects that read that piece of data run
-again. There are no keys, templates or per-property bindings to wire up.
+`@vanillapod/state` is a small reactivity system for JavaScript data. Keep
+values in **signals** or a **store**, then use **effects** to update the DOM.
+When a value changes, only the effects that read it run again. You do not need
+keys, templates or per-property bindings.
 
 It is a separate package from `@vanillapod/dom` and doesn't touch the DOM
 itself, so it also runs in workers, Deno and Node. Install it the same way as

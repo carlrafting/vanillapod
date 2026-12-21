@@ -1,10 +1,10 @@
 ---
 title: Creating elements
-description: Build elements with the element helpers and h(), then add them to the page with render().
+description: Build elements with helper functions, h(), and render().
 order: 2
 ---
 
-## Element helpers
+## Choose an element helper
 
 Each common HTML element has a helper with the same name: `div`, `p`, `h1` to
 `h6`, `a`, `button`, `span`, `ul`, `li`, `form`, `input`, `label` and so on.
@@ -28,15 +28,15 @@ numbers are added as text, never parsed as HTML.
 The props object works the same way for every helper, for `h()` and for
 [`enhance()`](/docs/enhancing-markup/):
 
-| Key | What happens |
-| --- | --- |
-| `on<event>`, for example `onclick` | Added as an event listener for the lowercased event name |
-| `on: { "my-event": handler }` | Each entry is added as a listener, with the name exactly as written |
-| `dataset: { state: "idle" }` | Merged into the element's `dataset` |
-| `class` | Sets the `class` attribute |
-| Keys with a dash, for example `aria-label` or `data-id` | Set as attributes |
-| `innerHTML` | Ignored, so markup can't be injected through props |
-| Anything else, for example `id`, `value`, `type` or `hidden` | Assigned as a DOM property |
+| Key                                                          | What happens                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `on<event>`, for example `onclick`                           | Added as an event listener for the lowercased event name            |
+| `on: { "my-event": handler }`                                | Each entry is added as a listener, with the name exactly as written |
+| `dataset: { state: "idle" }`                                 | Merged into the element's `dataset`                                 |
+| `class`                                                      | Sets the `class` attribute                                          |
+| Keys with a dash, for example `aria-label` or `data-id`      | Set as attributes                                                   |
+| `innerHTML`                                                  | Ignored, so markup can't be injected through props                  |
+| Anything else, for example `id`, `value`, `type` or `hidden` | Assigned as a DOM property                                          |
 
 ```js
 import { button } from "@vanillapod/dom";

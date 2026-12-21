@@ -7,7 +7,6 @@ import {
   input,
   label,
   li,
-  main,
   p,
   render,
   section,
@@ -116,22 +115,23 @@ taskCard.append(
   ),
 );
 
-const appContent = main(
+const appContent = div(
   { className: "app-shell" },
   header(
     { className: "app-header" },
-    p({ className: "eyebrow" }, "A little space for your day"),
-    h1({}, "Little Things"),
+    p({ className: "eyebrow" }, "Your task list"),
+    h1({}, "Up next"),
     p(
       { className: "intro" },
-      "A simple list for the next thing on your mind.",
+      "What would you like to get done?",
     ),
   ),
   taskCard,
   p(
     { className: "made-with" },
-    "A browser-native UI experiment from ",
-    span({ className: "brand-name" }, "Vanillapod"),
+    "A small app made with ",
+    span({ className: "brand-name" }, "vanillapod"),
+    ".",
   ),
 );
 
